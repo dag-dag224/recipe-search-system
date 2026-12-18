@@ -68,6 +68,16 @@ python -m http.server 8000
 
 GitHub Pages など、静的ファイルを配信できる場所に置けばそのまま公開できます。
 
+### テスト
+
+Node.js 22 以上があれば、インストールなしで動きます（Node.js 標準のテスト機能だけを使っています）。
+
+```powershell
+npm test
+```
+
+PR を出すと、GitHub Actions でも同じテストが動きます。
+
 ## ファイル構成
 
 ```
@@ -81,7 +91,8 @@ recipe-search-system/
 │   ├── recipeRules.js          食材名・料理名として受け付ける形の判定（検索・追加・保存で共通）
 │   ├── recipeSearch.js         検索（複数食材・関連性の順）・入力候補の絞り込みと、追加データの確認・反映（RecipeSearch クラス）
 │   └── recipeStorage.js        追加データのブラウザーへの保存と読み込み
-└── data/ingredient_recipes.csv レシピの元データ
+├── data/ingredient_recipes.csv レシピの元データ
+└── tests/                      自動テスト（npm test）
 ```
 
 ### 処理の流れ

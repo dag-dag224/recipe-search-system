@@ -1,0 +1,12 @@
+{
+  "name": "recipe-search-system",
+  "private": true,
+  "type": "module",
+  "description": "余っている食材から料理を探すWebアプリ（依存パッケージなし。テストは Node.js の標準機能だけで動く）",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
