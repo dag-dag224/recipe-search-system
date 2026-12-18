@@ -18,3 +18,13 @@ test("半角カンマと改行を禁止文字とする", () => {
         assert.equal(hasForbiddenChars(ng), true, JSON.stringify(ng));
     }
 });
+
+import { normalizeName, toKatakana } from "../js/recipeRules.js";
+
+test("名前をそろえる：半角カナ・ひらがな・前後の空白", () => {
+    assert.equal(normalizeName(" ｷｬﾍﾞﾂ "), "キャベツ");
+    assert.equal(normalizeName("にんじん"), "ニンジン");
+    assert.equal(normalizeName("ｺｰﾋｰ"), "コーヒー");
+    assert.equal(normalizeName("人参"), "人参");
+    assert.equal(toKatakana("ぶたばら"), "ブタバラ");
+});

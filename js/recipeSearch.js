@@ -1,4 +1,9 @@
-import { hasForbiddenChars, isKatakanaName } from "./recipeRules.js";
+import {
+    hasForbiddenChars,
+    isKatakanaName,
+    normalizeName,
+    toKatakana
+} from "./recipeRules.js";
 
 // 検索欄で食材を区切る文字（半角・全角カンマ、読点、スペース）
 // 検索と入力候補で同じ区切りを使い、ずれないようにする
@@ -25,12 +30,8 @@ export function splitLastIngredient(text) {
     };
 }
 
-// ひらがなをカタカナに直す（ぁ〜ゖ → ァ〜ヶ）。それ以外の文字はそのまま
-export function toKatakana(text) {
-    return text.replace(/[ぁ-ゖ]/g, char =>
-        String.fromCharCode(char.charCodeAt(0) + 0x60)
-    );
-}
+// ひらがな → カタカナは recipeRules.js にある（入力候補からも使うので、ここからも出す）
+export { toKatakana };
 
 // 検索結果の並び順を決める
 // 1. 入力した食材を多く使う料理ほど前
@@ -52,12 +53,28 @@ function compareCandidates(a, b) {
 
 export class RecipeSearch {
 
-    constructor(recipes) {
+    // aliases：Map<そろえた別名, 食材名>（人参 → ニンジン など。recipeData.js の loadAliases()）
+    constructor(recipes, aliases = new Map()) {
         // CSVから作った元の表（追加分を消したときに戻せるよう、別に持っておく）
         this.baseRecipes = cloneRecipes(recipes);
 
         // 検索に使う表：Map<食材名, Set<料理名>>（元の表＋このブラウザーで追加した分）
         this.recipes = recipes;
+
+        this.aliases = aliases;
+    }
+
+    // 打った名前を、登録されている食材名に直す
+    // 半角カナ・ひらがなはカタカナに、「人参」のような別名は食材名にする
+    // 直せなければ、そろえただけの文字を返す（全角カタカナでなければ検索には使えない）
+    resolveIngredientName(text) {
+        const name = normalizeName(text);
+
+        if (this.recipes.has(name)) {
+            return name;
+        }
+
+        return this.aliases.get(name) ?? name;
     }
 
     // 食材名が登録されているか（CSVか追加データに1件以上あるか）
@@ -114,32 +131,52 @@ export class RecipeSearch {
     // 並び順：前から一致 → 途中に含む。同じなら料理の多い順 → 50音順
     // 戻り値：[{ ingredientName, recipeCount }]
     suggestIngredients(text, exclude = [], limit = 6) {
-        const keyword = toKatakana(text.trim());
+        const keyword = normalizeName(text);
 
         if (keyword === "") {
             return [];
         }
 
         const excludeSet = new Set(exclude);
-        const candidates = [];
 
-        for (const [ingredientName, recipeNames] of this.recipes) {
+        // 食材名 → 一番よい一致（前から一致を優先）
+        const found = new Map();
+
+        const consider = (ingredientName, matchedText) => {
             if (excludeSet.has(ingredientName)) {
-                continue;
+                return;
             }
 
-            const position = ingredientName.indexOf(keyword);
+            const recipeNames = this.recipes.get(ingredientName);
+            const position = matchedText.indexOf(keyword);
 
-            if (position === -1) {
-                continue;
+            if (recipeNames === undefined || position === -1) {
+                return;
             }
 
-            candidates.push({
+            const isPrefix = position === 0;
+
+            if (found.get(ingredientName)?.isPrefix) {
+                return;
+            }
+
+            found.set(ingredientName, {
                 ingredientName: ingredientName,
                 recipeCount: recipeNames.size,
-                isPrefix: position === 0
+                isPrefix: isPrefix
             });
+        };
+
+        for (const ingredientName of this.recipes.keys()) {
+            consider(ingredientName, ingredientName);
         }
+
+        // 別名でも探す（「人」→ 人参 → ニンジン、「牛」→ 牛肉 → ギュウニク など）
+        for (const [alias, ingredientName] of this.aliases) {
+            consider(ingredientName, alias);
+        }
+
+        const candidates = [...found.values()];
 
         candidates.sort((a, b) => {
             if (a.isPrefix !== b.isPrefix) {
@@ -191,25 +228,28 @@ export class RecipeSearch {
             throw new Error("材料名を1つ以上入力してください。");
         }
 
-        // 検索欄は全角カタカナしか受け付けないため、追加時も同じ形に限る
-        for (const ingredient of ingredients) {
-            if (isKatakanaName(ingredient)) {
-                continue;
-            }
-
+        // ひらがな・半角カナ・別名（人参など）は食材名に直す
+        // 検索できる形（全角カタカナ）に直せないものは受け付けない
+        const resolved = ingredients.map(ingredient => {
             if (/[、，]/.test(ingredient)) {
                 throw new Error(
                     "材料は「、」ではなく半角カンマ「,」で区切ってください。"
                 );
             }
 
-            throw new Error(
-                `材料名「${ingredient}」は全角カタカナで入力してください。`
-            );
-        }
+            const resolvedName = this.resolveIngredientName(ingredient);
+
+            if (!isKatakanaName(resolvedName)) {
+                throw new Error(
+                    `材料名「${ingredient}」は、カタカナかひらがなで入力してください。`
+                );
+            }
+
+            return resolvedName;
+        });
 
         // Setを使い、入力内で重複した材料名を取り除く
-        return { name, ingredients: [...new Set(ingredients)] };
+        return { name, ingredients: [...new Set(resolved)] };
     }
 
     // 入力を確認し、新しく追加するデータを作る
