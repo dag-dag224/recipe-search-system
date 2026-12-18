@@ -12,7 +12,7 @@ const aliases = await loadAliases();
 
 test("読み替え表：行き先の食材が登録されていて、別名が重ならない", async () => {
     const text = await readFile(new URL("../data/ingredient_aliases.csv", import.meta.url), "utf8");
-    const rows = text.trim().split("\n").slice(1).map(line => line.split(","));
+    const rows = text.trim().split(/\r?\n/).slice(1).map(line => line.split(","));
     const seen = new Map();
 
     for (const [alias, target] of rows) {
