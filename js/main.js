@@ -26,6 +26,7 @@ const recipeList = document.getElementById("recipe-list");
 const resultOptions = document.getElementById("result-options");
 const onlyAllMatchCheckbox = document.getElementById("only-all-match");
 const showMoreButton = document.getElementById("show-more-button");
+const searchResultsSection = document.getElementById("search-results");
 
 const recentSection = document.getElementById("recent-searches");
 const recentList = document.getElementById("recent-list");
@@ -61,12 +62,50 @@ function quoteNames(names) {
     return names.map(name => `「${name}」`).join("");
 }
 
-// エラーメッセージを表示する
+// 動きを減らす設定の端末では、スクロールを一瞬で行う
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+// 指で操作する端末か（検索したら画面キーボードを閉じるため）
+const coarsePointer = window.matchMedia("(pointer: coarse)");
+
+// 要素が画面の外にあれば、見えるところまでスクロールする
+function revealElement(element) {
+    const rect = element.getBoundingClientRect();
+
+    if (rect.top >= 0 && rect.top < window.innerHeight * 0.6) {
+        return;
+    }
+
+    element.scrollIntoView({
+        behavior: reduceMotion.matches ? "auto" : "smooth",
+        block: "start"
+    });
+}
+
+// お知らせ（画面の下に出す）を消すまでの時間
+const STATUS_DURATION_MS = 4000;
+let statusTimer = null;
+
+// 操作の結果を、画面の下に少しのあいだ出す
+// persist：true なら自動では消さない（読み込み中など）
+function showStatus(text, { persist = false } = {}) {
+    clearTimeout(statusTimer);
+    statusMessage.textContent = text;
+
+    if (!persist && text !== "") {
+        statusTimer = setTimeout(() => {
+            statusMessage.textContent = "";
+        }, STATUS_DURATION_MS);
+    }
+}
+
+// エラーメッセージを表示する（画面の外なら見えるところまで動かす）
 function showError(error) {
     errorMessage.textContent =
         error instanceof Error ? error.message : String(error);
 
     errorMessage.hidden = false;
+    revealElement(errorMessage);
 }
 
 // エラーメッセージを消す
@@ -78,13 +117,15 @@ function clearError() {
 // 画面を切り替えるときなどに、前の案内とエラーを消す
 function clearMessages() {
     clearError();
-    statusMessage.textContent = "";
+    showStatus("");
 }
 
 // 検索画面を表示する
 function showSearchScreen() {
     addScreen.hidden = true;
     searchScreen.hidden = false;
+    openAddButton.hidden = false;
+    window.scrollTo(0, 0);
     searchInput.focus();
 }
 
@@ -93,6 +134,8 @@ function showAddScreen() {
     recipeEditor.refresh();
     searchScreen.hidden = true;
     addScreen.hidden = false;
+    openAddButton.hidden = true;
+    window.scrollTo(0, 0);
     recipeNameInput.focus();
 }
 
@@ -171,8 +214,7 @@ function buildResultMessage(total, shownCount) {
             : `${inputLabel}に該当する料理はありません。`;
     } else {
         message = total > shownCount
-            ? `${inputLabel}${verb}：全${total}件のうち、`
-                + `関連性の高い${shownCount}件を表示`
+            ? `${inputLabel}${verb}：${total}件（関連性の高い順に${shownCount}件を表示）`
             : `${inputLabel}${verb}：${total}件`;
     }
 
@@ -222,9 +264,9 @@ function createFavoriteButton(recipeName, favorites) {
             (favoritesDetails.hidden ? searchInput : favoritesSummary).focus();
         }
 
-        statusMessage.textContent = isFavorite
+        showStatus(isFavorite
             ? `「${recipeName}」をお気に入りに入れました。`
-            : `「${recipeName}」をお気に入りから外しました。`;
+            : `「${recipeName}」をお気に入りから外しました。`);
     });
 
     return button;
@@ -245,21 +287,45 @@ function updateFavoriteButtons(recipeName, isFavorite) {
 }
 
 // 料理1件分の li 要素を作る
-// inputCount：入力した食材の数（2つ以上のときだけ「使う食材」を添える）
-function createRecipeItem(result, inputCount, favorites) {
+// ingredientNames：入力した食材（2つ以上のときだけ、使う・使わないの印を添える）
+// knownCount：そのうち登録されている食材の数（全部使う料理を目立たせるため）
+function createRecipeItem(result, ingredientNames, knownCount, favorites) {
     const item = document.createElement("li");
     const text = document.createElement("div");
     text.className = "recipe-text";
 
     text.appendChild(createRecipeLink(result.recipeName));
 
-    if (inputCount > 1) {
+    if (ingredientNames.length > 1) {
+        const used = new Set(result.matchedIngredients);
         const matched = document.createElement("p");
         matched.className = "matched-ingredients";
-        matched.textContent =
+
+        // 読み上げ用：今までと同じ文
+        const spoken = document.createElement("span");
+        spoken.className = "visually-hidden";
+        spoken.textContent =
             `使う食材：${result.matchedIngredients.join("・")}`
-            + `（${result.matchedIngredients.length}/${inputCount}）`;
+            + `（${result.matchedIngredients.length}/${ingredientNames.length}）`;
+
+        // 見た目：入れた食材を順に並べ、使うものは緑、使わないものはうすい枠
+        const chips = document.createElement("span");
+        chips.className = "ingredient-chips";
+        chips.setAttribute("aria-hidden", "true");
+
+        for (const name of ingredientNames) {
+            const chip = document.createElement("span");
+            chip.className = used.has(name) ? "chip used" : "chip missing";
+            chip.textContent = name;
+            chips.appendChild(chip);
+        }
+
+        matched.append(spoken, chips);
         text.appendChild(matched);
+
+        if (result.matchedIngredients.length >= knownCount) {
+            item.classList.add("is-full-match");
+        }
     }
 
     item.append(text, createFavoriteButton(result.recipeName, favorites));
@@ -301,7 +367,7 @@ function renderRecentSearches() {
         button.addEventListener("click", () => {
             searchInput.value = query;
             clearError();
-            displaySearchResults();
+            displaySearchResults({ reveal: true });
         });
 
         item.appendChild(button);
@@ -312,7 +378,7 @@ function renderRecentSearches() {
 clearRecentButton.addEventListener("click", () => {
     clearRecentSearches();
     renderRecentSearches();
-    statusMessage.textContent = "最近の検索を消しました。";
+    showStatus("最近の検索を消しました。");
     searchInput.focus();
 });
 
@@ -331,7 +397,6 @@ function updateResultFooter(results) {
 // 検索結果を最初のページから出し直す（検索したとき・絞り込みを変えたとき）
 function renderResults() {
     const results = visibleResults();
-    const inputCount = currentSearch.ingredientNames.length;
     const favorites = loadFavorites();
 
     currentSearch.shownCount = Math.min(RESULTS_PER_PAGE, results.length);
@@ -340,7 +405,9 @@ function renderResults() {
     recipeList.replaceChildren(
         ...results
             .slice(0, currentSearch.shownCount)
-            .map(result => createRecipeItem(result, inputCount, favorites))
+            .map(result => createRecipeItem(
+                result, currentSearch.ingredientNames, currentSearch.knownCount, favorites
+            ))
     );
 
     updateResultFooter(results);
@@ -349,7 +416,6 @@ function renderResults() {
 // 続きの料理を足す
 function showMoreResults() {
     const results = visibleResults();
-    const inputCount = currentSearch.ingredientNames.length;
     const from = currentSearch.shownCount;
     const favorites = loadFavorites();
 
@@ -357,7 +423,9 @@ function showMoreResults() {
 
     const items = results
         .slice(from, currentSearch.shownCount)
-        .map(result => createRecipeItem(result, inputCount, favorites));
+        .map(result => createRecipeItem(
+            result, currentSearch.ingredientNames, currentSearch.knownCount, favorites
+        ));
 
     recipeList.append(...items);
     updateResultFooter(results);
@@ -366,8 +434,19 @@ function showMoreResults() {
     items[0]?.querySelector("a").focus();
 }
 
+// 結果の欄を見えるところへ出す（検索ボタンや最近の検索から検索したとき）
+// スマホでは画面キーボードを閉じて、結果が隠れないようにする
+function revealResults() {
+    if (coarsePointer.matches) {
+        searchInput.blur();
+    }
+
+    revealElement(searchResultsSection);
+}
+
 // 検索結果を表示する
-function displaySearchResults() {
+// reveal：true なら、結果の欄が画面の外にあるとき見えるところまで動かす
+function displaySearchResults({ reveal = false } = {}) {
     if (recipeSearch === null) {
         return;
     }
@@ -383,6 +462,11 @@ function displaySearchResults() {
 
     if (error) {
         resultMessage.textContent = error;
+
+        if (reveal) {
+            revealResults();
+        }
+
         return;
     }
 
@@ -434,6 +518,10 @@ function displaySearchResults() {
     resultOptions.hidden = currentSearch.knownCount < 2 || results.length === 0;
 
     renderResults();
+
+    if (reveal) {
+        revealResults();
+    }
 }
 
 // 絞り込みを変えたら、検索し直さずに出し直す
@@ -449,7 +537,7 @@ showMoreButton.addEventListener("click", showMoreResults);
 searchForm.addEventListener("submit", event => {
     event.preventDefault();
     clearError();
-    displaySearchResults();
+    displaySearchResults({ reveal: true });
 });
 
 // レシピ追加画面へ移動する
@@ -481,9 +569,7 @@ function enableRecipeEditor() {
     recipeEditor = setupRecipeEditor({
         recipeSearch: recipeSearch,
         messages: {
-            showStatus: text => {
-                statusMessage.textContent = text;
-            },
+            showStatus: text => showStatus(text),
             showError: showError,
             clear: clearMessages
         },
@@ -521,15 +607,14 @@ resetAdditionsButton.addEventListener("click", () => {
     enableRecipeEditor();
     refreshSearchResults();
 
-    statusMessage.textContent =
-        "追加したレシピのデータを消しました。レシピの追加ができます。";
+    showStatus("追加したレシピのデータを消しました。レシピの追加ができます。");
     searchInput.focus();
 });
 
 // 起動時の読み込み処理
 async function initialize() {
     clearError();
-    statusMessage.textContent = "レシピデータを読み込んでいます。";
+    showStatus("レシピデータを読み込んでいます。", { persist: true });
 
     searchInput.disabled = true;
     searchButton.disabled = true;
@@ -551,15 +636,17 @@ async function initialize() {
         ]);
     } catch (error) {
         recipeSearch = null;
-        statusMessage.textContent = "データを読み込めませんでした。";
+        showStatus("");
         showError(error);
         return;
     }
 
     recipeSearch = new RecipeSearch(recipes, aliases);
 
-    const loadedMessage = `読み込み完了：食材${recipes.size}種類`
-        + (aliasesFailed ? "（漢字などでの検索は使えません）" : "");
+    // 読み込めたら、お知らせは消す（読み替え表が読めなかったときだけ知らせる）
+    const loadedMessage = aliasesFailed
+        ? "漢字などでの検索は使えません（読み替え表を読み込めませんでした）。"
+        : "";
 
     // 検索欄と追加画面の材料名に入力候補をつなぐ（追加したレシピの材料も、Mapを通して候補に出る）
     setupIngredientSuggestions({
@@ -589,8 +676,7 @@ async function initialize() {
     } catch (error) {
         // 追加データが読めなくても、CSVのデータで検索は続けられるようにする
         // 壊れた保存データを上書きしないよう、追加ボタンは使えないままにする
-        statusMessage.textContent =
-            loadedMessage + "\n追加したレシピは読み込めませんでした。";
+        showStatus(loadedMessage);
         showError(
             error instanceof Error
                 ? error.message
@@ -604,7 +690,7 @@ async function initialize() {
 
     enableRecipeEditor();
 
-    statusMessage.textContent = loadedMessage;
+    showStatus(loadedMessage);
 }
 
 initialize();

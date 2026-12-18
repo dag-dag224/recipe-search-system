@@ -1,4 +1,76 @@
-@charset "UTF-8";/* すべての部品で、余白や枠線を幅に含める */
+@charset "UTF-8";
+
+/* ===== 色：ここだけ変えれば全体の色が変わる ===== */
+:root {
+    color-scheme: light;
+
+    --bg: #f4f7f4;              /* ページの背景 */
+    --surface: #ffffff;         /* カード・入力欄 */
+    --surface-muted: #f0f6f1;   /* 結果の料理 */
+    --surface-hover: #edf3ee;
+    --text: #25332a;
+    --text-muted: #526057;
+    --placeholder: #66756b;
+    --border: #87998c;
+    --border-light: #dce5de;
+    --primary: #286744;         /* ヘッダー・主なボタン */
+    --primary-hover: #1d5033;
+    --primary-text: #ffffff;
+    --accent-line: #398054;     /* 結果の左の線 */
+    --focus: #1565c0;
+    --selected-bg: #e3eefb;
+    --favorite: #c27c00;
+    --favorite-bg: #fdf6e8;
+    --danger: #8a2020;
+    --danger-border: #ba3333;
+    --danger-bg: #fff0f0;
+    --disabled-bg: #e1e6e2;
+    --disabled-text: #59665d;
+    --chip-used-bg: #d6eadb;
+    --chip-used-text: #1d5033;
+    --toast-bg: #25332a;
+    --toast-text: #ffffff;
+    --shadow: rgba(37, 51, 42, 0.18);
+}
+
+/* 端末が暗い表示のとき */
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --bg: #131a15;
+        --surface: #1d2620;
+        --surface-muted: #232e26;
+        --surface-hover: #2a372e;
+        --text: #e6ede7;
+        --text-muted: #a9b8ad;
+        --placeholder: #8e9e93;
+        --border: #5d7064;
+        --border-light: #2f3b33;
+        --primary: #2f7a51;
+        --primary-hover: #3a8c5f;
+        --primary-text: #ffffff;
+        --accent-line: #58a777;
+        --focus: #7fb2ff;
+        --selected-bg: #1f3350;
+        --favorite: #f0b23e;
+        --favorite-bg: #2e2818;
+        --danger: #ffb4b4;
+        --danger-border: #d46a6a;
+        --danger-bg: #3a1f1f;
+        --disabled-bg: #2a332d;
+        --disabled-text: #8e9e93;
+        --chip-used-bg: #2b4a35;
+        --chip-used-text: #cfe8d6;
+        --toast-bg: #e6ede7;
+        --toast-text: #131a15;
+        --shadow: rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* ===== 土台 ===== */
+
+/* すべての部品で、余白や枠線を幅に含める */
 * {
     box-sizing: border-box;
 }
@@ -8,11 +80,10 @@
     display: none !important;
 }
 
-/* ページ全体 */
 body {
     margin: 0;
-    background-color: #f4f7f4;
-    color: #25332a;
+    background-color: var(--bg);
+    color: var(--text);
     font-family:
         "Noto Sans JP",
         "Yu Gothic",
@@ -21,191 +92,8 @@ body {
     line-height: 1.7;
 }
 
-/* ページ上部 */
-header {
-    padding: 28px 20px;
-    background-color: #286744;
-    color: white;
-    text-align: center;
-}
-
-header h1 {
-    margin: 0 0 8px;
-    font-size: 1.8rem;
-}
-
-header p {
-    margin: 0;
-}
-
-/* コンテンツの幅 */
-main {
-    width: 100%;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 20px;
-}
-
-/* 検索画面と追加画面 */
-#search-screen,
-#add-screen {
-    padding: 24px;
-    background-color: white;
-    border: 1px solid #dce5de;
-    border-radius: 12px;
-}
-
-h2 {
-    margin: 0 0 20px;
-    font-size: 1.4rem;
-}
-
-h3 {
-    margin: 0 0 12px;
-    font-size: 1.1rem;
-}
-
-/* 入力欄のまとまり */
-.form-group {
-    margin-bottom: 20px;
-}
-
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
-}
-
-/* 入力欄 */
-input[type="text"] {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    padding: 12px;
-    border: 1px solid #87998c;
-    border-radius: 6px;
-    background-color: white;
-    color: #25332a;
-    font: inherit;
-
-    /* スマホでも読みやすい文字サイズ */
-    font-size: 16px;
-}
-
-input::placeholder {
-    color: #66756b;
-}
-
-#search-help,
-#recipe-name-help,
-#ingredients-help {
-    margin: 8px 0 0;
-    color: #526057;
-    font-size: 0.9rem;
-}
-
-/* ボタン共通 */
-button {
-    min-height: 48px;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 6px;
-    background-color: #286744;
-    color: white;
-    font: inherit;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-    background-color: #1d5033;
-}
-
-/* キーボード操作時の選択位置 */
-input:focus-visible,
-button:focus-visible {
-    outline: 3px solid #1565c0;
-    outline-offset: 3px;
-}
-
-/* 読み込み中など、操作できない状態 */
-button:disabled {
-    background-color: #e1e6e2;
-    color: #59665d;
-    cursor: not-allowed;
-}
-
-input:disabled {
-    background-color: #edf0ed;
-    color: #59665d;
-    cursor: not-allowed;
-}
-
-/* 入力候補：検索欄のすぐ下に重ねて出す */
-.combobox {
-    position: relative;
-}
-
-.suggestions {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
-    z-index: 10;
-    margin: 0;
-    padding: 4px;
-    border: 1px solid #87998c;
-    border-radius: 6px;
-    background-color: white;
-    box-shadow: 0 6px 16px rgba(37, 51, 42, 0.18);
-    list-style: none;
-}
-
-.suggestions [role="option"] {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 48px;
-    padding: 8px 12px;
-    border: 2px solid transparent;
-    border-radius: 4px;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-
-.suggestions [role="option"]:hover {
-    background-color: #edf3ee;
-}
-
-/* ↑↓で選んでいる候補：色だけでなく枠線でも分かるようにする */
-.suggestions [role="option"][aria-selected="true"] {
-    border-color: #1565c0;
-    background-color: #e3eefb;
-}
-
-.suggestions .suggestion-name {
-    font-weight: bold;
-}
-
-.suggestions .suggestion-count {
-    flex-shrink: 0;
-    color: #526057;
-    font-size: 0.85rem;
-}
-
-/* パソコン（マウス操作）では候補を検索欄の上に出す
-   IMEの予測変換の窓が入力位置のすぐ下に出て、候補を隠してしまうため */
-@media (hover: hover) and (pointer: fine) {
-    .suggestions.is-above {
-        top: auto;
-        bottom: calc(100% + 4px);
-    }
-
-    .suggestions [role="option"] {
-        min-height: 40px;
-        padding: 4px 12px;
-    }
+a {
+    color: var(--focus);
 }
 
 /* 画面には出さず、読み上げソフトにだけ伝える */
@@ -221,43 +109,389 @@ input:disabled {
     border: 0;
 }
 
-/* 検索ボタン */
-#search-button {
-    width: 100%;
+/* ===== ヘッダー ===== */
+.site-header {
+    background-color: var(--primary);
+    color: var(--primary-text);
 }
 
-/* 検索結果 */
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 14px 20px;
+}
+
+.header-text {
+    min-width: 0;
+}
+
+.site-header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    line-height: 1.3;
+}
+
+.site-header p {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+/* ヘッダーの「＋ 追加・管理」 */
+.header-button {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 22px;
+    background-color: transparent;
+    color: var(--primary-text);
+    font-size: 0.9rem;
+}
+
+button.header-button:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+button.header-button:disabled {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+button.header-button:focus-visible {
+    outline-color: #ffffff;
+}
+
+/* ===== 本体 ===== */
+main {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 20px 96px; /* 下はお知らせ（トースト）の分あける */
+}
+
+/* 検索画面と追加画面 */
+#search-screen,
+#add-screen {
+    padding: 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+}
+
+h2 {
+    margin: 0 0 16px;
+    font-size: 1.3rem;
+}
+
+h3 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+}
+
+.small-heading {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+/* 見出しと小さなボタンを横に並べる */
+.row-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* 入力欄のまとまり */
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+
+/* 説明の小さな文 */
+.help-text,
+#recipe-name-help,
+#ingredients-help {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ===== 入力欄 ===== */
+input[type="text"],
+input[type="search"] {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+
+    /* スマホでも読みやすく、iPhoneで勝手に拡大されない文字サイズ */
+    font-size: 16px;
+}
+
+/* 検索欄の右に出る「×」はブラウザーの見た目のまま */
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+}
+
+input::placeholder {
+    color: var(--placeholder);
+}
+
+input:disabled {
+    background-color: var(--disabled-bg);
+    color: var(--disabled-text);
+    cursor: not-allowed;
+}
+
+/* ===== ボタン ===== */
+button {
+    min-height: 48px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--primary);
+    color: var(--primary-text);
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+}
+
+/* キーボード操作時の選択位置 */
+input:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+/* 読み込み中など、操作できない状態 */
+button:disabled {
+    background-color: var(--disabled-bg);
+    color: var(--disabled-text);
+    cursor: not-allowed;
+}
+
+/* 白地のボタン（戻る・やめる・書き出しなど、主でない操作） */
+.secondary-button {
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+button.secondary-button:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+}
+
+/* 消すボタンは赤系にして、取り返しのつかない操作だと分かるようにする */
+.danger-button {
+    border: 1px solid var(--danger-border);
+    background-color: var(--surface);
+    color: var(--danger);
+}
+
+button.danger-button:hover:not(:disabled) {
+    background-color: var(--danger-bg);
+}
+
+/* 文字だけのボタン（「消す」など） */
+.link-button {
+    min-height: 44px;
+    padding: 8px 4px;
+    border: none;
+    background-color: transparent;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-decoration: underline;
+}
+
+button.link-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: var(--text);
+}
+
+.button-group {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.button-group button {
+    flex: 1;
+}
+
+/* ===== 検索欄 ===== */
+
+/* 検索欄と検索ボタンを横に並べる */
+.search-row {
+    display: flex;
+    gap: 8px;
+}
+
+.search-row .combobox {
+    flex: 1;
+    min-width: 0;
+}
+
+#search-button {
+    flex-shrink: 0;
+    padding: 12px 18px;
+}
+
+/* 入力候補：入力欄のすぐ下に重ねて出す */
+.combobox {
+    position: relative;
+}
+
+.suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 10;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    box-shadow: 0 6px 16px var(--shadow);
+    list-style: none;
+}
+
+.suggestions [role="option"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.suggestions [role="option"]:hover {
+    background-color: var(--surface-hover);
+}
+
+/* ↑↓で選んでいる候補：色だけでなく枠線でも分かるようにする */
+.suggestions [role="option"][aria-selected="true"] {
+    border-color: var(--focus);
+    background-color: var(--selected-bg);
+}
+
+.suggestions .suggestion-name {
+    font-weight: bold;
+}
+
+.suggestions .suggestion-count {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* パソコン（マウス操作）では候補を入力欄の上に出す
+   IMEの予測変換の窓が入力位置のすぐ下に出て、候補を隠してしまうため */
+@media (hover: hover) and (pointer: fine) {
+    .suggestions.is-above {
+        top: auto;
+        bottom: calc(100% + 4px);
+    }
+
+    .suggestions [role="option"] {
+        min-height: 40px;
+        padding: 4px 12px;
+    }
+}
+
+/* ===== 最近の検索 ===== */
+#recent-searches {
+    margin-top: 14px;
+}
+
+/* 丸いボタンを1行に並べ、入りきらない分は横にスクロールする */
+.chip-list {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.chip-list li {
+    flex-shrink: 0;
+}
+
+.chip-list button {
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.chip-list button:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+}
+
+/* ===== 検索結果 ===== */
 #search-results {
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 1px solid #dce5de;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-light);
+    scroll-margin-top: 12px;
+}
+
+#search-results:focus {
+    outline: none;
 }
 
 #result-message {
     margin: 0 0 12px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
     overflow-wrap: anywhere;
     white-space: pre-line;
 }
 
-#recipe-list {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-#recipe-list li {
-    padding: 12px 16px;
-    border-left: 4px solid #398054;
-    border-radius: 6px;
-    background-color: #f0f6f1;
-    overflow-wrap: anywhere;
+/* 件数の行だけ、少し目立たせる */
+#result-message::first-line {
+    color: var(--text);
+    font-weight: bold;
 }
 
 /* 「全部使う料理だけ」の絞り込み */
 #result-options {
-    margin: 0 0 12px;
+    margin: 0 0 10px;
 }
 
 .checkbox-label {
@@ -275,12 +509,107 @@ input:disabled {
     width: 22px;
     height: 22px;
     margin: 0;
-    accent-color: #286744;
+    accent-color: var(--primary);
 }
 
 .checkbox-label input[type="checkbox"]:focus-visible {
-    outline: 3px solid #1565c0;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
+}
+
+#recipe-list,
+#favorite-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* 料理1件（左に料理名と使う食材、右にお気に入り） */
+#recipe-list li,
+#favorite-list li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 6px 10px 14px;
+    border-left: 4px solid var(--accent-line);
+    border-radius: 8px;
+    background-color: var(--surface-muted);
+    overflow-wrap: anywhere;
+}
+
+/* 入れた食材を全部使う料理は、線を太くして目立たせる */
+#recipe-list li.is-full-match {
+    border-left-width: 6px;
+}
+
+.recipe-text {
+    flex: 1;
+    min-width: 0;
+    padding-top: 2px;
+}
+
+.recipe-text a {
+    font-weight: bold;
+    text-underline-offset: 3px;
+}
+
+/* 料理名の下の、入れた食材の印（使う：緑、使わない：うすい枠） */
+.matched-ingredients {
+    margin: 6px 0 0;
+}
+
+.ingredient-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.chip {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+}
+
+.chip.used {
+    background-color: var(--chip-used-bg);
+    color: var(--chip-used-text);
+}
+
+.chip.used::before {
+    content: "✓ ";
+}
+
+.chip.missing {
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+}
+
+/* お気に入りボタン（☆／★） */
+.favorite-button {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8px 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    color: var(--border);
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.favorite-button[aria-pressed="true"] {
+    color: var(--favorite);
+}
+
+button.favorite-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: var(--favorite);
 }
 
 /* 続きを見るボタン */
@@ -289,201 +618,56 @@ input:disabled {
     margin-top: 12px;
 }
 
-/* 料理名とお気に入りボタンを横に並べる */
-#recipe-list li,
-#favorite-list li {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.recipe-text {
-    flex: 1;
-    min-width: 0;
-}
-
-/* お気に入りボタン（☆／★） */
-.favorite-button {
-    flex-shrink: 0;
-    min-width: 44px;
-    min-height: 44px;
-    margin: -10px -12px -10px 0;
-    padding: 0;
-    border: none;
-    background-color: transparent;
-    color: #87998c;
-    font-size: 1.5rem;
-    line-height: 1;
-}
-
-.favorite-button[aria-pressed="true"] {
-    color: #c27c00;
-}
-
-button.favorite-button:hover:not(:disabled) {
-    background-color: transparent;
-    color: #c27c00;
-}
-
-/* 小さな見出し */
-.small-heading {
-    margin: 0 0 8px;
-    font-size: 0.95rem;
-}
-
-/* 最近の検索 */
-#recent-searches {
-    margin-top: 20px;
-}
-
-.chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0 0 4px;
-    padding: 0;
-    list-style: none;
-}
-
-.chip-list button {
-    min-height: 40px;
-    padding: 6px 14px;
-    border: 1px solid #87998c;
-    border-radius: 20px;
-    background-color: white;
-    color: #25332a;
-    font-weight: normal;
-    overflow-wrap: anywhere;
-}
-
-.chip-list button:hover:not(:disabled) {
-    background-color: #edf3ee;
-}
-
-/* 文字だけのボタン（「最近の検索を消す」など） */
-.link-button {
-    min-height: 44px;
-    padding: 8px 0;
-    border: none;
-    background-color: transparent;
-    color: #1d5033;
-    font-weight: normal;
-    text-decoration: underline;
-}
-
-button.link-button:hover:not(:disabled) {
-    background-color: transparent;
-    color: #25332a;
-}
-
-/* お気に入り */
+/* ===== お気に入り ===== */
 #favorites {
     margin-top: 20px;
-    padding: 4px 16px;
-    border: 1px solid #dce5de;
-    border-radius: 8px;
+    padding: 2px 14px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
 }
 
-#favorites summary {
+#favorites summary,
+#transfer summary {
     min-height: 44px;
     padding: 10px 0;
     font-weight: bold;
     cursor: pointer;
 }
 
-#favorites summary:focus-visible {
-    outline: 3px solid #1565c0;
-    outline-offset: 3px;
-}
-
 #favorite-list {
-    display: grid;
-    gap: 8px;
-    margin: 0 0 12px;
-    padding: 0;
-    list-style: none;
+    margin-bottom: 12px;
 }
 
 #favorite-list li {
-    padding: 10px 16px;
-    border-left: 4px solid #c27c00;
-    border-radius: 6px;
-    background-color: #fdf6e8;
-    overflow-wrap: anywhere;
+    border-left-color: var(--favorite);
+    background-color: var(--favorite-bg);
 }
 
-/* 料理名の下に出す「使う食材」 */
-#recipe-list .matched-ingredients {
-    margin: 4px 0 0;
-    color: #526057;
-    font-size: 0.85rem;
-}
-
-/* 追加画面を開くボタン */
-#open-add-button {
-    width: 100%;
-    margin-top: 24px;
-}
-
-/* 確定・戻るボタン */
-.button-group {
-    display: flex;
-    gap: 12px;
-    margin-top: 24px;
-}
-
-.button-group button {
-    flex: 1;
-}
-
-/* 白地のボタン（戻る・やめる・書き出しなど、主でない操作） */
-.secondary-button {
-    border: 1px solid #87998c;
-    background-color: white;
-    color: #25332a;
-}
-
-.secondary-button:hover:not(:disabled) {
-    background-color: #edf3ee;
-}
-
-/* 保存データが壊れたときの立て直しボタン */
-#reset-additions-button {
-    width: 100%;
-    margin: 0 0 16px;
-}
+/* ===== 追加画面 ===== */
 
 /* 直しているときのお知らせ */
 .notice {
     margin: 0 0 16px;
     padding: 12px;
-    border-left: 4px solid #1565c0;
+    border-left: 4px solid var(--focus);
     border-radius: 6px;
-    background-color: #e3eefb;
+    background-color: var(--selected-bg);
     overflow-wrap: anywhere;
 }
 
-/* 説明の小さな文 */
-.help-text {
-    margin: 0 0 12px;
-    color: #526057;
-    font-size: 0.9rem;
-}
-
-/* 追加したレシピの一覧 */
 #my-recipes {
     margin-top: 28px;
     padding-top: 20px;
-    border-top: 1px solid #dce5de;
+    border-top: 1px solid var(--border-light);
 }
 
-#my-recipes h3:not(:first-child) {
-    margin-top: 28px;
+#my-recipes-heading:focus {
+    outline: none;
 }
 
 #my-recipes-message {
     margin: 0 0 12px;
+    color: var(--text-muted);
 }
 
 #my-recipe-list {
@@ -501,9 +685,9 @@ button.link-button:hover:not(:disabled) {
     justify-content: space-between;
     gap: 8px 12px;
     padding: 12px 16px;
-    border-left: 4px solid #87998c;
-    border-radius: 6px;
-    background-color: #f4f7f4;
+    border-left: 4px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--bg);
     overflow-wrap: anywhere;
 }
 
@@ -519,7 +703,7 @@ button.link-button:hover:not(:disabled) {
 
 #my-recipe-list .my-recipe-ingredients {
     margin: 2px 0 0;
-    color: #526057;
+    color: var(--text-muted);
     font-size: 0.85rem;
 }
 
@@ -533,53 +717,103 @@ button.link-button:hover:not(:disabled) {
     padding: 8px 14px;
 }
 
-/* 消すボタンは赤系にして、取り返しのつかない操作だと分かるようにする */
-.danger-button {
-    border: 1px solid #ba3333;
-    background-color: white;
-    color: #8a2020;
+#transfer {
+    margin-top: 20px;
+    padding: 2px 14px 14px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
 }
 
-.danger-button:hover:not(:disabled) {
-    background-color: #fff0f0;
+#transfer:not([open]) {
+    padding-bottom: 2px;
 }
 
-/* 状況・エラーメッセージ */
-#status-message {
-    margin: 0 0 16px;
-    color: #395943;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
+#transfer .help-text {
+    margin-top: 0;
 }
 
+#transfer .button-group {
+    margin-top: 12px;
+}
+
+/* ===== お知らせ ===== */
+
+/* エラー：本文の上に出したままにする */
 #error-message {
     margin: 0 0 16px;
     padding: 12px;
-    border: 1px solid #ba3333;
-    border-radius: 6px;
-    background-color: #fff0f0;
-    color: #8a2020;
+    border: 1px solid var(--danger-border);
+    border-radius: 8px;
+    background-color: var(--danger-bg);
+    color: var(--danger);
     overflow-wrap: anywhere;
     white-space: pre-line;
+    scroll-margin-top: 12px;
 }
 
-/* 画面幅が狭いスマホ向け */
+/* 保存データが壊れたときの立て直しボタン */
+#reset-additions-button {
+    width: 100%;
+    margin: 0 0 16px;
+}
+
+/* 操作の結果：画面の下に少しのあいだ出す（どこを操作していても見えるように） */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    padding: 10px 18px;
+    border-radius: 24px;
+    background-color: var(--toast-bg);
+    color: var(--toast-text);
+    box-shadow: 0 6px 16px var(--shadow);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    transform: translateX(-50%);
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+/* 文が空のときは消す（読み上げ用の領域としては残す） */
+.toast:empty {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+}
+
+/* 動きを減らす設定の端末では、動かさない */
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        transition: none;
+    }
+}
+
+/* ===== 画面幅が狭いスマホ ===== */
 @media (max-width: 480px) {
-    header {
-        padding: 22px 16px;
+    .header-inner {
+        padding: 12px 16px;
     }
 
-    header h1 {
-        font-size: 1.5rem;
+    .site-header h1 {
+        font-size: 1.25rem;
+    }
+
+    /* 説明は1行に収まらなければ出さない（ボタンと並ぶため） */
+    .site-header p {
+        display: none;
     }
 
     main {
-        padding: 16px 12px;
+        padding: 12px 10px 96px;
     }
 
     #search-screen,
     #add-screen {
-        padding: 20px 16px;
+        padding: 16px 14px;
     }
 
     .button-group {

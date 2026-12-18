@@ -41,17 +41,21 @@
 </head>
 
 <body>
-    <header>
-        <h1>レシピ検索</h1>
-        <p>余っている食材から、料理を探してみましょう。</p>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="header-text">
+                <h1>レシピ検索</h1>
+                <p>余っている食材から、料理を探せます</p>
+            </div>
+
+            <!-- 追加・管理の画面へ（検索画面のときだけ出す） -->
+            <button type="button" id="open-add-button" class="header-button" disabled>
+                <span aria-hidden="true">＋</span> 追加・管理
+            </button>
+        </div>
     </header>
 
     <main>
-        <!-- 読み込み状況や処理結果 -->
-        <p id="status-message" role="status" aria-live="polite">
-            レシピデータを読み込んでいます。
-        </p>
-
         <!-- エラーメッセージ -->
         <p id="error-message" role="alert" hidden></p>
 
@@ -62,25 +66,27 @@
 
         <!-- 検索画面 -->
         <section id="search-screen" aria-labelledby="search-heading">
-            <h2 id="search-heading">食材から検索</h2>
+            <h2 id="search-heading" class="visually-hidden">食材から検索</h2>
 
-            <form id="search-form">
-                <div class="form-group">
-                    <label for="search-ingredient">食材名</label>
+            <form id="search-form" role="search">
+                <label for="search-ingredient">余っている食材</label>
 
+                <!-- 検索欄と検索ボタンを横に並べる -->
+                <div class="search-row">
                     <!-- 候補を検索欄のすぐ下に重ねるための入れ物 -->
                     <div class="combobox">
                         <input
-                            type="text"
+                            type="search"
                             id="search-ingredient"
                             name="ingredient"
-                            placeholder="例：キャベツ,ニンジン"
+                            placeholder="例：キャベツ, にんじん"
                             role="combobox"
                             aria-autocomplete="list"
                             aria-expanded="false"
                             aria-controls="search-suggestions"
                             aria-describedby="search-help"
                             autocomplete="off"
+                            enterkeyhint="search"
                             required
                             disabled
                         >
@@ -95,64 +101,55 @@
                         ></ul>
                     </div>
 
-                    <!-- 候補の件数を読み上げるための領域（画面には出さない） -->
-                    <p
-                        id="suggestions-status"
-                        class="visually-hidden"
-                        role="status"
-                        aria-live="polite"
-                    ></p>
-
-                    <p id="search-help">
-                        食材を<strong>カタカナかひらがな</strong>で入力してください。
-                        「人参」「豚バラ」のような、よく使う漢字の名前も使えます。
-                        複数あるときは「,」「、」かスペースで区切ります（10個まで）。
-                        たくさんの食材を使う料理から順に表示します。
-                        打つと、食材の候補が出ます。
-                    </p>
+                    <button type="submit" id="search-button" disabled>
+                        検索
+                    </button>
                 </div>
 
-                <button type="submit" id="search-button" disabled>
-                    検索
-                </button>
+                <!-- 候補の件数を読み上げるための領域（画面には出さない） -->
+                <p
+                    id="suggestions-status"
+                    class="visually-hidden"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+                <p id="search-help" class="help-text">
+                    ひらがな・漢字もOK（人参、豚バラ など）。
+                    複数あるときは「,」かスペースで区切ります。
+                </p>
             </form>
 
             <!-- 最近の検索：1件もなければ出さない -->
             <section id="recent-searches" aria-labelledby="recent-heading" hidden>
-                <h3 id="recent-heading" class="small-heading">最近の検索</h3>
+                <div class="row-heading">
+                    <h3 id="recent-heading" class="small-heading">最近の検索</h3>
 
-                <!-- JavaScriptで検索し直すボタンを追加する -->
+                    <button type="button" id="clear-recent-button" class="link-button">
+                        消す
+                    </button>
+                </div>
+
+                <!-- JavaScriptで検索し直すボタンを追加する（横にスクロールできる1行） -->
                 <ul id="recent-list" class="chip-list"></ul>
-
-                <button type="button" id="clear-recent-button" class="link-button">
-                    最近の検索を消す
-                </button>
             </section>
-
-            <!-- お気に入り：1件もなければ出さない -->
-            <details id="favorites" hidden>
-                <summary id="favorites-summary">お気に入り</summary>
-
-                <!-- JavaScriptで料理名の li 要素を追加する -->
-                <ul id="favorite-list"></ul>
-            </details>
 
             <section
                 id="search-results"
                 aria-labelledby="results-heading"
                 aria-live="polite"
+                tabindex="-1"
             >
                 <h3 id="results-heading">検索結果</h3>
 
-                <p id="result-message">
-                    食材を入力して検索してください。
-                </p>
+                <!-- 改行をそのまま表示する欄なので、文は1行で書く -->
+                <p id="result-message">食材を入れて「検索」を押すと、ここに料理が出ます。</p>
 
                 <!-- 食材を2つ以上入れたときだけ出す絞り込み -->
                 <div id="result-options" hidden>
                     <label class="checkbox-label">
                         <input type="checkbox" id="only-all-match">
-                        入れた食材を全部使う料理だけ表示
+                        入れた食材を全部使う料理だけ
                     </label>
                 </div>
 
@@ -163,9 +160,13 @@
                 <button type="button" id="show-more-button" class="secondary-button" hidden></button>
             </section>
 
-            <button type="button" id="open-add-button" disabled>
-                レシピの追加・管理
-            </button>
+            <!-- お気に入り：1件もなければ出さない -->
+            <details id="favorites" hidden>
+                <summary id="favorites-summary">お気に入り</summary>
+
+                <!-- JavaScriptで料理名の li 要素を追加する -->
+                <ul id="favorite-list"></ul>
+            </details>
         </section>
 
         <!-- 追加画面：最初は非表示 -->
@@ -238,9 +239,8 @@
                     </p>
                 </div>
 
-                <p>
-                    追加したデータは、この端末のブラウザーに保存します。
-                    他の端末とは自動共有されません。
+                <p class="help-text">
+                    追加したレシピは、この端末のブラウザーにだけ保存します（ほかの端末へは下の「別の端末に移す」から）。
                 </p>
 
                 <div class="button-group">
@@ -267,32 +267,37 @@
                 <!-- JavaScriptで料理ごとの li 要素を追加する -->
                 <ul id="my-recipe-list"></ul>
 
-                <h3>別の端末に移す・控えをとる</h3>
+                <details id="transfer">
+                    <summary>別の端末に移す・控えをとる</summary>
 
-                <p class="help-text">
-                    追加したレシピをファイルに書き出し、別の端末やブラウザーで読み込めます。
-                    読み込むと、今あるレシピに足されます（消えません）。
-                </p>
+                    <p class="help-text">
+                        追加したレシピをファイルに書き出し、別の端末やブラウザーで読み込めます。
+                        読み込むと、今あるレシピに足されます（消えません）。
+                    </p>
 
-                <div class="button-group">
-                    <button type="button" id="export-button" class="secondary-button">
-                        ファイルに書き出す
-                    </button>
+                    <div class="button-group">
+                        <button type="button" id="export-button" class="secondary-button">
+                            ファイルに書き出す
+                        </button>
 
-                    <button type="button" id="import-button" class="secondary-button">
-                        ファイルから読み込む
-                    </button>
-                </div>
+                        <button type="button" id="import-button" class="secondary-button">
+                            ファイルから読み込む
+                        </button>
+                    </div>
 
-                <!-- 「ファイルから読み込む」で開くファイル選択（画面には出さない） -->
-                <input
-                    type="file"
-                    id="import-file"
-                    accept=".json,application/json"
-                    hidden
-                >
+                    <!-- 「ファイルから読み込む」で開くファイル選択（画面には出さない） -->
+                    <input
+                        type="file"
+                        id="import-file"
+                        accept=".json,application/json"
+                        hidden
+                    >
+                </details>
             </section>
         </section>
+
+        <!-- 読み込み状況や操作の結果：画面の下に少しのあいだ出す -->
+        <p id="status-message" class="toast" role="status" aria-live="polite">レシピデータを読み込んでいます。</p>
 
         <noscript>
             <p>
