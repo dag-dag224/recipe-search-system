@@ -20,6 +20,7 @@
 | `js/preferences.js` | お気に入り（`recipeWeb.favorites.v1`）と最近の検索（`recipeWeb.recentSearches.v1`）。どちらも文字列の配列で、壊れていたら空として扱う |
 | `js/recipeStorage.js` | 追加レシピを `localStorage`（キー `recipeWeb.additionalRecipes.v1`）に保存・復元。書き出しファイルの形式（`format: "recipe-search-system/additional-recipes"`, `version: 1`）もここ |
 | `data/ingredient_recipes.csv` | 元データ。1行目は必ず `食材名,料理名` |
+| `tools/enrich-ingredients.js` | 料理名に書かれた材料をCSVに足す道具。引数なしで数えるだけ、`--explain` で全件、`--write` で書き込み。CSVを足したら一度流し、`--explain` で誤りを見直す |
 | `data/ingredient_aliases.csv` | 読み替え表。1行目は `別名,食材名`。行き先は登録済みの食材名、別名は食材名そのものと重ならないこと（テストで確かめる） |
 
 - 追加したレシピはCSVには書き戻さず、その端末のブラウザーにだけ保存する。`RecipeSearch` はCSVの表（`baseRecipes`）を別に持ち、追加分を消したり直したりしたら `setAdditions()` で作り直す。

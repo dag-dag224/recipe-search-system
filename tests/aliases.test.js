@@ -54,7 +54,7 @@ test("別名でも候補が出る", () => {
     assert.ok(names("豚").includes("ブタニク"));
     assert.equal(names("玉ねぎ")[0], "タマネギ");
     // 前から一致する食材名が、別名より先に来る
-    assert.equal(names("にん")[0], "ニンジン");
+    assert.deepEqual(names("にん").slice(0, 2).sort(), ["ニンジン", "ニンニク"].sort());
     // 入れ済みの食材は、別名でも出さない
     assert.ok(!search.suggestIngredients("人", ["ニンジン"]).some(s => s.ingredientName === "ニンジン"));
 });

@@ -126,7 +126,8 @@ recipe-search-system/
 │   └── recipeStorage.js        追加データのブラウザーへの保存と読み込み、書き出しファイルの形式
 ├── data/ingredient_recipes.csv レシピの元データ
 ├── data/ingredient_aliases.csv 食材名の読み替え表（人参 → ニンジン など）
-└── tests/                      自動テスト（npm test）
+├── tests/                      自動テスト（npm test）
+└── tools/enrich-ingredients.js 料理名に書かれた材料をCSVに足す道具（node tools/enrich-ingredients.js --write）
 ```
 
 ### 処理の流れ
