@@ -12,3 +12,16 @@ export function isKatakanaName(text) {
 export function hasForbiddenChars(text) {
     return /[,\r\n]/.test(text);
 }
+
+// ひらがなをカタカナに直す（ぁ〜ゖ → ァ〜ヶ）。それ以外の文字はそのまま
+export function toKatakana(text) {
+    return text.replace(/[ぁ-ゖ]/g, char =>
+        String.fromCharCode(char.charCodeAt(0) + 0x60)
+    );
+}
+
+// 打った名前を、食材名と比べられる形にそろえる
+// 半角カナ・全角英数を NFKC でそろえ（ｷｬﾍﾞﾂ → キャベツ）、前後の空白を除き、ひらがなをカタカナにする
+export function normalizeName(text) {
+    return toKatakana(text.normalize("NFKC").trim());
+}

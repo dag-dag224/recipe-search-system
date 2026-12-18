@@ -87,7 +87,7 @@ test("追加の確認：入力の誤りを知らせる", () => {
         ["料理", "キャベツ\nニンジン", /改行せず/],
         ["料理", " , ", /1つ以上/],
         ["料理", "キャベツ、ニンジン", /「、」ではなく/],
-        ["料理", "きゃべつ", /全角カタカナ/]
+        ["料理", "キャ・ベツ", /カタカナかひらがな/]
     ];
     for (const [name, ingredients, message] of cases) {
         assert.throws(() => search.prepareAddition(name, ingredients), message, name + ingredients);

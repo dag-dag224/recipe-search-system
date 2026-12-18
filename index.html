@@ -23,6 +23,12 @@
         as="fetch"
         crossorigin="anonymous"
     >
+    <link
+        rel="preload"
+        href="./data/ingredient_aliases.csv"
+        as="fetch"
+        crossorigin="anonymous"
+    >
 
     <script type="module" src="./js/main.js"></script>
 </head>
@@ -90,10 +96,11 @@
                     ></p>
 
                     <p id="search-help">
-                        食材を<strong>全角カタカナで</strong>入力してください。
+                        食材を<strong>カタカナかひらがな</strong>で入力してください。
+                        「人参」「豚バラ」のような、よく使う漢字の名前も使えます。
                         複数あるときは「,」「、」かスペースで区切ります（10個まで）。
-                        たくさんの食材を使う料理から順に、50件まで表示します。
-                        ひらがなで打つと、食材の候補が出ます。
+                        たくさんの食材を使う料理から順に表示します。
+                        打つと、食材の候補が出ます。
                     </p>
                 </div>
 
@@ -113,8 +120,19 @@
                     食材を入力して検索してください。
                 </p>
 
+                <!-- 食材を2つ以上入れたときだけ出す絞り込み -->
+                <div id="result-options" hidden>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="only-all-match">
+                        入れた食材を全部使う料理だけ表示
+                    </label>
+                </div>
+
                 <!-- JavaScriptで料理名のli要素を追加する -->
                 <ul id="recipe-list"></ul>
+
+                <!-- 続きがあるときだけ出す -->
+                <button type="button" id="show-more-button" class="secondary-button" hidden></button>
             </section>
 
             <button type="button" id="open-add-button" disabled>
@@ -165,7 +183,7 @@
                     >
 
                     <p id="ingredients-help">
-                        材料は全角カタカナで入力し、
+                        材料はカタカナかひらがな（「人参」のような漢字の名前も可）で入力し、
                         複数ある場合は半角カンマ「,」で区切ってください。
                     </p>
                 </div>

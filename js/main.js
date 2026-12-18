@@ -1,4 +1,4 @@
-import { loadRecipes } from "./recipeData.js";
+import { loadAliases, loadRecipes } from "./recipeData.js";
 import { RecipeSearch, splitIngredientNames } from "./recipeSearch.js";
 import { isKatakanaName } from "./recipeRules.js";
 import { clearAdditions, loadAdditions } from "./recipeStorage.js";
@@ -16,6 +16,9 @@ const openAddButton = document.getElementById("open-add-button");
 
 const resultMessage = document.getElementById("result-message");
 const recipeList = document.getElementById("recipe-list");
+const resultOptions = document.getElementById("result-options");
+const onlyAllMatchCheckbox = document.getElementById("only-all-match");
+const showMoreButton = document.getElementById("show-more-button");
 
 const recipeNameInput = document.getElementById("recipe-name");
 const backButton = document.getElementById("back-button");
@@ -30,9 +33,13 @@ let recipeSearch = null;
 // 追加画面（setupRecipeEditor の戻り値。読み込み前は null）
 let recipeEditor = null;
 
-// 一度に検索できる食材の数と、表示する料理の数
+// 一度に検索できる食材の数と、一度に表示する料理の数
 const MAX_SEARCH_INGREDIENTS = 10;
-const MAX_SEARCH_RESULTS = 50;
+const RESULTS_PER_PAGE = 50;
+
+// 今出している検索結果（「もっと見る」と絞り込みで使う。検索前は null）
+// { ingredientNames, knownCount, results（全件）, notes, shownCount }
+let currentSearch = null;
 
 // 食材名の配列を「『A』『B』」の形の文にする
 function quoteNames(names) {
@@ -74,14 +81,36 @@ function showAddScreen() {
     recipeNameInput.focus();
 }
 
-// 検索欄の食材名を確かめる
-// 問題があれば { error: 案内文 }、なければ { ingredientNames } を返す
+// 検索欄の食材名を確かめ、登録されている食材名に直す
+// 問題があれば { error: 案内文 }、なければ { ingredientNames, conversions } を返す
+// conversions：直した名前の [打った名前, 直した名前]（「人参」→「ニンジン」など）
 function checkSearchInput(text) {
-    const ingredientNames = splitIngredientNames(text);
+    const typedNames = splitIngredientNames(text);
 
-    if (ingredientNames.length === 0) {
+    if (typedNames.length === 0) {
         return { error: "食材を入力してください。" };
     }
+
+    // ひらがな・半角カナ・別名（人参など）は食材名に直す
+    const resolved = typedNames.map(name => ({
+        typed: name,
+        name: recipeSearch.resolveIngredientName(name)
+    }));
+
+    // カタカナに直せないものがあれば、検索せずに案内する
+    const invalidNames = resolved
+        .filter(({ name }) => !isKatakanaName(name))
+        .map(({ typed }) => typed);
+
+    if (invalidNames.length > 0) {
+        return {
+            error: `${quoteNames(invalidNames)}は、`
+                + "カタカナかひらがなで入力してください。"
+        };
+    }
+
+    // 直したあとで同じになったもの（人参,ニンジン）は1つにする
+    const ingredientNames = [...new Set(resolved.map(({ name }) => name))];
 
     if (ingredientNames.length > MAX_SEARCH_INGREDIENTS) {
         return {
@@ -90,45 +119,49 @@ function checkSearchInput(text) {
         };
     }
 
-    // 全角カタカナ以外が含まれていれば、検索せずに案内する
-    const invalidNames = ingredientNames.filter(
-        name => !isKatakanaName(name)
-    );
+    // カタカナで打った分は知らせなくてよいので、文字が変わったものだけ
+    const conversions = resolved
+        .filter(({ typed, name }) => typed !== name)
+        .map(({ typed, name }) => [typed, name]);
 
-    if (invalidNames.length > 0) {
-        return {
-            error: `${quoteNames(invalidNames)}は全角カタカナで入力してください。`
-        };
-    }
+    return { ingredientNames, conversions };
+}
 
-    return { ingredientNames };
+// 「全部使う料理だけ」に絞るか（登録されている食材が2つ以上のときだけ選べる）
+function isOnlyAllMatch() {
+    return onlyAllMatchCheckbox.checked && currentSearch.knownCount >= 2;
+}
+
+// 今の絞り込みで出す料理（全件）
+function visibleResults() {
+    const { results, knownCount } = currentSearch;
+
+    return isOnlyAllMatch()
+        ? results.filter(result => result.matchedIngredients.length === knownCount)
+        : results;
 }
 
 // 検索結果の上に出す案内文を作る
-function buildResultMessage(ingredientNames, total, shownCount) {
+function buildResultMessage(total, shownCount) {
+    const { ingredientNames, notes } = currentSearch;
     const inputLabel = `「${ingredientNames.join("・")}」`;
+    const verb = isOnlyAllMatch() ? "を全部使う料理" : "を使う料理";
+
+    let message;
 
     if (total === 0) {
-        return `${inputLabel}に該当する料理はありません。`;
+        message = isOnlyAllMatch() && currentSearch.results.length > 0
+            ? `${inputLabel}${verb}はありません。`
+                + "チェックを外すと、一部を使う料理が出ます。"
+            : `${inputLabel}に該当する料理はありません。`;
+    } else {
+        message = total > shownCount
+            ? `${inputLabel}${verb}：全${total}件のうち、`
+                + `関連性の高い${shownCount}件を表示`
+            : `${inputLabel}${verb}：${total}件`;
     }
 
-    let message = total > shownCount
-        ? `${inputLabel}を使う料理：全${total}件のうち、`
-            + `関連性の高い${shownCount}件を表示`
-        : `${inputLabel}を使う料理：${total}件`;
-
-    // 登録されていない食材は、検索に使わなかったことを知らせる
-    const unknownNames = ingredientNames.filter(
-        name => !recipeSearch.hasIngredient(name)
-    );
-
-    if (unknownNames.length > 0) {
-        message +=
-            `\n${quoteNames(unknownNames)}は登録されていない食材のため、`
-            + "検索に使いませんでした。";
-    }
-
-    return message;
+    return [message, ...notes].join("\n");
 }
 
 // 料理1件分の li 要素を作る
@@ -161,6 +194,54 @@ function createRecipeItem(result, inputCount) {
     return item;
 }
 
+// 案内文と「もっと見る」ボタンを、今の表示件数に合わせる
+function updateResultFooter(results) {
+    const { shownCount } = currentSearch;
+
+    resultMessage.textContent = buildResultMessage(results.length, shownCount);
+
+    const remaining = results.length - shownCount;
+    showMoreButton.hidden = remaining <= 0;
+    showMoreButton.textContent =
+        `次の${Math.min(RESULTS_PER_PAGE, remaining)}件を見る（残り${remaining}件）`;
+}
+
+// 検索結果を最初のページから出し直す（検索したとき・絞り込みを変えたとき）
+function renderResults() {
+    const results = visibleResults();
+    const inputCount = currentSearch.ingredientNames.length;
+
+    currentSearch.shownCount = Math.min(RESULTS_PER_PAGE, results.length);
+
+    // 部品をまとめて作り、画面へは1回で入れる
+    recipeList.replaceChildren(
+        ...results
+            .slice(0, currentSearch.shownCount)
+            .map(result => createRecipeItem(result, inputCount))
+    );
+
+    updateResultFooter(results);
+}
+
+// 続きの料理を足す
+function showMoreResults() {
+    const results = visibleResults();
+    const inputCount = currentSearch.ingredientNames.length;
+    const from = currentSearch.shownCount;
+
+    currentSearch.shownCount = Math.min(from + RESULTS_PER_PAGE, results.length);
+
+    const items = results
+        .slice(from, currentSearch.shownCount)
+        .map(result => createRecipeItem(result, inputCount));
+
+    recipeList.append(...items);
+    updateResultFooter(results);
+
+    // 押したボタンが下へ動くので、足した最初の料理へ移る
+    items[0]?.querySelector("a").focus();
+}
+
 // 検索結果を表示する
 function displaySearchResults() {
     if (recipeSearch === null) {
@@ -168,30 +249,69 @@ function displaySearchResults() {
     }
 
     // 前回の検索結果を消す
+    currentSearch = null;
     recipeList.replaceChildren();
+    resultOptions.hidden = true;
+    showMoreButton.hidden = true;
 
-    const { error, ingredientNames } = checkSearchInput(searchInput.value);
+    const { error, ingredientNames, conversions } =
+        checkSearchInput(searchInput.value);
 
     if (error) {
         resultMessage.textContent = error;
         return;
     }
 
-    const { total, results } = recipeSearch.searchByIngredients(
+    const { results } = recipeSearch.searchByIngredients(
         ingredientNames,
-        MAX_SEARCH_RESULTS
+        Infinity
     );
 
-    resultMessage.textContent =
-        buildResultMessage(ingredientNames, total, results.length);
-
-    // 部品をまとめて作り、画面へは1回で入れる
-    recipeList.replaceChildren(
-        ...results.map(result =>
-            createRecipeItem(result, ingredientNames.length)
-        )
+    // 登録されていない食材は、検索に使わなかったことを知らせる
+    const unknownNames = ingredientNames.filter(
+        name => !recipeSearch.hasIngredient(name)
     );
+
+    const notes = [];
+
+    if (conversions.length > 0) {
+        notes.push(
+            conversions
+                .map(([typed, name]) => `「${typed}」を「${name}」`)
+                .join("、")
+            + "として探しました。"
+        );
+    }
+
+    if (unknownNames.length > 0) {
+        notes.push(
+            `${quoteNames(unknownNames)}は登録されていない食材のため、`
+            + "検索に使いませんでした。"
+        );
+    }
+
+    currentSearch = {
+        ingredientNames,
+        knownCount: ingredientNames.length - unknownNames.length,
+        results,
+        notes,
+        shownCount: 0
+    };
+
+    // 登録されている食材が2つ以上のときだけ、絞り込みを出す
+    resultOptions.hidden = currentSearch.knownCount < 2 || results.length === 0;
+
+    renderResults();
 }
+
+// 絞り込みを変えたら、検索し直さずに出し直す
+onlyAllMatchCheckbox.addEventListener("change", () => {
+    if (currentSearch !== null) {
+        renderResults();
+    }
+});
+
+showMoreButton.addEventListener("click", showMoreResults);
 
 // 検索ボタン・Enterキーで検索する
 searchForm.addEventListener("submit", event => {
@@ -284,10 +404,19 @@ async function initialize() {
     openAddButton.disabled = true;
 
     let recipes;
+    let aliases;
+    let aliasesFailed = false;
 
     try {
-        // CSVから基本データを読み込む
-        recipes = await loadRecipes();
+        // CSVの基本データと読み替え表を、同時に読み込む
+        // 読み替え表が読めなくても、カタカナでの検索はできるので続ける
+        [recipes, aliases] = await Promise.all([
+            loadRecipes(),
+            loadAliases().catch(() => {
+                aliasesFailed = true;
+                return new Map();
+            })
+        ]);
     } catch (error) {
         recipeSearch = null;
         statusMessage.textContent = "データを読み込めませんでした。";
@@ -295,7 +424,10 @@ async function initialize() {
         return;
     }
 
-    recipeSearch = new RecipeSearch(recipes);
+    recipeSearch = new RecipeSearch(recipes, aliases);
+
+    const loadedMessage = `読み込み完了：食材${recipes.size}種類`
+        + (aliasesFailed ? "（漢字などでの検索は使えません）" : "");
 
     // 検索欄に入力候補をつなぐ（追加したレシピの材料も、Mapを通して候補に出る）
     setupIngredientSuggestions({
@@ -316,8 +448,7 @@ async function initialize() {
         // 追加データが読めなくても、CSVのデータで検索は続けられるようにする
         // 壊れた保存データを上書きしないよう、追加ボタンは使えないままにする
         statusMessage.textContent =
-            `読み込み完了：食材${recipes.size}種類`
-            + "（追加したレシピは読み込めませんでした）";
+            loadedMessage + "\n追加したレシピは読み込めませんでした。";
         showError(
             error instanceof Error
                 ? error.message
@@ -331,8 +462,7 @@ async function initialize() {
 
     enableRecipeEditor();
 
-    statusMessage.textContent =
-        `読み込み完了：食材${recipes.size}種類`;
+    statusMessage.textContent = loadedMessage;
 }
 
 initialize();

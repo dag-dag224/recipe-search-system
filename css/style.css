@@ -255,6 +255,40 @@ input:disabled {
     overflow-wrap: anywhere;
 }
 
+/* 「全部使う料理だけ」の絞り込み */
+#result-options {
+    margin: 0 0 12px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: #286744;
+}
+
+.checkbox-label input[type="checkbox"]:focus-visible {
+    outline: 3px solid #1565c0;
+    outline-offset: 3px;
+}
+
+/* 続きを見るボタン */
+#show-more-button {
+    width: 100%;
+    margin-top: 12px;
+}
+
 /* 料理名の下に出す「使う食材」 */
 #recipe-list .matched-ingredients {
     margin: 4px 0 0;

@@ -1,7 +1,6 @@
 import {
     splitIngredientNames,
-    splitLastIngredient,
-    toKatakana
+    splitLastIngredient
 } from "./recipeSearch.js";
 
 // 一度に出す候補の数（スマホでキーボードに隠れにくい数にする）
@@ -109,8 +108,10 @@ export function setupIngredientSuggestions({
 
         const { before, last } = splitLastIngredient(input.value);
 
-        // すでに入れた食材は候補に出さない（ひらがなで入れた分もカタカナで比べる）
-        const entered = splitIngredientNames(before).map(toKatakana);
+        // すでに入れた食材は候補に出さない（ひらがな・漢字で入れた分も食材名に直して比べる）
+        const entered = splitIngredientNames(before).map(
+            name => recipeSearch.resolveIngredientName(name)
+        );
 
         const nextSuggestions = recipeSearch.suggestIngredients(
             last,

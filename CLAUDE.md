@@ -10,7 +10,7 @@
 | --- | --- |
 | `index.html` | 検索画面と追加画面（追加画面は `hidden` で切り替え） |
 | `css/style.css` | 見た目 |
-| `js/main.js` | 画面の操作・検索欄の入力チェック・結果の表示 |
+| `js/main.js` | 画面の操作・検索欄の入力チェック（読み替え）・結果の表示（50件ずつ・全部使う料理への絞り込み） |
 | `js/recipeRules.js` | 受け付ける形の判定：食材名は `^[ァ-ヶー]+$`、料理名・材料名に半角カンマ・改行は不可。検索・追加・保存がすべてここを使う |
 | `js/recipeData.js` | CSVを `fetch` で読み、`Map<食材名, Set<料理名>>` を作る（`Set` は入れた順＝CSVの順を保つ） |
 | `js/ingredientSuggestions.js` | 検索欄の入力候補（ARIAコンボボックス：表示・↑↓/Enter/Esc・選択） |
@@ -18,6 +18,7 @@
 | `js/recipeEditor.js` | 追加画面：追加・直す・消す・ファイルへの書き出し／読み込み |
 | `js/recipeStorage.js` | 追加レシピを `localStorage`（キー `recipeWeb.additionalRecipes.v1`）に保存・復元。書き出しファイルの形式（`format: "recipe-search-system/additional-recipes"`, `version: 1`）もここ |
 | `data/ingredient_recipes.csv` | 元データ。1行目は必ず `食材名,料理名` |
+| `data/ingredient_aliases.csv` | 読み替え表。1行目は `別名,食材名`。行き先は登録済みの食材名、別名は食材名そのものと重ならないこと（テストで確かめる） |
 
 - 追加したレシピはCSVには書き戻さず、その端末のブラウザーにだけ保存する。`RecipeSearch` はCSVの表（`baseRecipes`）を別に持ち、追加分を消したり直したりしたら `setAdditions()` で作り直す。
 - 料理名・材料名に半角カンマや改行は入れられない（CSVと保存形式を壊さないため）。この判定は `recipeRules.js` の `hasForbiddenChars()` にまとめてある。
