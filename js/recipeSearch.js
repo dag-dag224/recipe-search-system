@@ -1,8 +1,4 @@
-// 食材名として受け付ける形（全角カタカナと長音記号のみ）
-// 検索と追加で同じ判定を使い、検索できない食材名が登録されないようにする
-export function isKatakanaName(text) {
-    return /^[ァ-ヶー]+$/.test(text);
-}
+import { hasForbiddenChars, isKatakanaName } from "./recipeRules.js";
 
 // 検索欄で食材を区切る文字（半角・全角カンマ、読点、スペース）
 // 検索と入力候補で同じ区切りを使い、ずれないようにする
@@ -57,26 +53,8 @@ function compareCandidates(a, b) {
 export class RecipeSearch {
 
     constructor(recipes) {
-        // CSVから作ったMapを保持する
+        // CSVから作った Map<食材名, Set<料理名>> を保持する
         this.recipes = recipes;
-    }
-
-    // 食材名から料理名の一覧を取得する
-    searchRecipes(ingredientName) {
-        const key = ingredientName.trim();
-
-        if (key === "") {
-            return [];
-        }
-
-        const result = this.recipes.get(key);
-
-        if (!result) {
-            return [];
-        }
-
-        // 内部の配列が外部で変更されないよう、コピーを返す
-        return [...result];
     }
 
     // 食材名が登録されているか（CSVか追加データに1件以上あるか）
@@ -155,7 +133,7 @@ export class RecipeSearch {
 
             candidates.push({
                 ingredientName: ingredientName,
-                recipeCount: recipeNames.length,
+                recipeCount: recipeNames.size,
                 isPrefix: position === 0
             });
         }
@@ -188,7 +166,7 @@ export class RecipeSearch {
             throw new Error("料理名と材料名を入力してください。");
         }
 
-        if (/[,\r\n]/.test(name)) {
+        if (hasForbiddenChars(name)) {
             throw new Error(
                 "料理名には半角カンマや改行を入れないでください。"
             );
@@ -236,7 +214,7 @@ export class RecipeSearch {
             const recipeNames = this.recipes.get(ingredientName);
 
             // すでに登録されている組み合わせは追加しない
-            if (recipeNames && recipeNames.includes(name)) {
+            if (recipeNames?.has(name)) {
                 continue;
             }
 
@@ -253,18 +231,15 @@ export class RecipeSearch {
     // 起動時の保存データ復元にも使用する
     applyAdditions(entries) {
         for (const entry of entries) {
-            const ingredientName = entry.ingredientName;
-            const recipeName = entry.recipeName;
+            let recipeNames = this.recipes.get(entry.ingredientName);
 
-            if (!this.recipes.has(ingredientName)) {
-                this.recipes.set(ingredientName, []);
+            if (recipeNames === undefined) {
+                recipeNames = new Set();
+                this.recipes.set(entry.ingredientName, recipeNames);
             }
 
-            const recipeNames = this.recipes.get(ingredientName);
-
-            if (!recipeNames.includes(recipeName)) {
-                recipeNames.push(recipeName);
-            }
+            // 同じ料理名は Set が1つにまとめる（入れた順は保つ）
+            recipeNames.add(entry.recipeName);
         }
     }
 }

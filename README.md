@@ -78,6 +78,7 @@ recipe-search-system/
 │   ├── main.js                 起動処理と画面の操作（入力チェック・結果表示・画面切り替え）
 │   ├── ingredientSuggestions.js 検索欄の入力候補（表示・キー操作・選択）
 │   ├── recipeData.js           CSVを読み込み、「食材名 → 料理名の一覧」の表を作る
+│   ├── recipeRules.js          食材名・料理名として受け付ける形の判定（検索・追加・保存で共通）
 │   ├── recipeSearch.js         検索（複数食材・関連性の順）・入力候補の絞り込みと、追加データの確認・反映（RecipeSearch クラス）
 │   └── recipeStorage.js        追加データのブラウザーへの保存と読み込み
 └── data/ingredient_recipes.csv レシピの元データ
@@ -85,7 +86,8 @@ recipe-search-system/
 
 ### 処理の流れ
 
-1. ページを開くと、`recipeData.js` がCSVを読み込み、食材名をキーにした `Map` を作ります。
+1. ページを開くと、`recipeData.js` がCSVを読み込み、食材名をキーにした `Map`（値は料理名の `Set`）を作ります。
+   `index.html` の `modulepreload`・`preload` で、JavaScriptの部品とCSVは最初から並べて取りにいきます。
 2. `recipeStorage.js` が、ブラウザーに保存してある追加データを読み込み、その `Map` に足します。
 3. 検索すると、`recipeSearch.js` が入力した食材名ごとに `Map` を引き、使う食材の数などで並べた料理名の一覧（最大50件）を返します。
 4. レシピを追加すると、内容を確認してから先にブラウザーへ保存し、保存できたら `Map` にも反映します。

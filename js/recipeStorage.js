@@ -1,3 +1,5 @@
+import { hasForbiddenChars } from "./recipeRules.js";
+
 // このアプリ専用の保存名
 const STORAGE_KEY = "recipeWeb.additionalRecipes.v1";
 
@@ -10,8 +12,8 @@ function isValidEntry(entry) {
         && typeof entry.recipeName === "string"
         && entry.ingredientName.trim() !== ""
         && entry.recipeName.trim() !== ""
-        && !/[,\r\n]/.test(entry.ingredientName)
-        && !/[,\r\n]/.test(entry.recipeName)
+        && !hasForbiddenChars(entry.ingredientName)
+        && !hasForbiddenChars(entry.recipeName)
     );
 }
 

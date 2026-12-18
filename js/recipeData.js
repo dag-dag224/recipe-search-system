@@ -1,7 +1,9 @@
 // CSVを読み込み、食材名をキーにしたMapを返す
+// 値は料理名の Set（入れた順＝CSVの順を保ち、重複の確認を速くするため）
 export async function loadRecipes() {
 
     // このJavaScriptファイルを基準にCSVの場所を指定する
+    // index.html の preload と同じURLになるので、先に読み始めた分がそのまま使われる
     const csvUrl = new URL(
         "../data/ingredient_recipes.csv",
         import.meta.url
@@ -19,15 +21,13 @@ export async function loadRecipes() {
     const text = await response.text();
 
     // 先頭にBOMがあれば取り除く
-    const csvText = text.replace(/^\uFEFF/, "");
+    const csvText = text.replace(/^﻿/, "");
 
     // 改行で分割し、行の配列にする
     const lines = csvText.split(/\r\n|\n|\r/);
 
-    // 先頭の見出し行を取り出す
-    const header = lines.shift();
-
-    if (header !== "食材名,料理名") {
+    // 先頭の見出し行を確かめる
+    if (lines[0] !== "食材名,料理名") {
         throw new Error(
             "CSVの1行目は「食材名,料理名」にしてください。"
         );
@@ -35,7 +35,8 @@ export async function loadRecipes() {
 
     const recipes = new Map();
 
-    for (let index = 0; index < lines.length; index++) {
+    // 2行目（番号1）から読む
+    for (let index = 1; index < lines.length; index++) {
         const line = lines[index];
 
         // 空行は読み飛ばす
@@ -45,8 +46,8 @@ export async function loadRecipes() {
 
         const data = line.split(",");
 
-        // 見出し行の分を含めて行番号を計算する
-        const lineNumber = index + 2;
+        // 行番号は1から数える
+        const lineNumber = index + 1;
 
         if (data.length !== 2) {
             throw new Error(
@@ -63,17 +64,16 @@ export async function loadRecipes() {
             );
         }
 
-        // 未登録の食材なら、空の配列を用意する
-        if (!recipes.has(ingredientName)) {
-            recipes.set(ingredientName, []);
+        let recipeNames = recipes.get(ingredientName);
+
+        // 未登録の食材なら、空の Set を用意する
+        if (recipeNames === undefined) {
+            recipeNames = new Set();
+            recipes.set(ingredientName, recipeNames);
         }
 
-        const recipeNames = recipes.get(ingredientName);
-
-        // 同じ料理名は重複登録しない
-        if (!recipeNames.includes(recipeName)) {
-            recipeNames.push(recipeName);
-        }
+        // 同じ料理名は Set が1つにまとめる
+        recipeNames.add(recipeName);
     }
 
     if (recipes.size === 0) {
