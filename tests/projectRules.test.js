@@ -36,3 +36,27 @@ test("CSVの preload の場所が、実際に読むCSVと同じ", async () => {
         assert.ok(code.includes(`"${name}"`), `recipeData.js が ${name} を読んでいない`);
     }
 });
+
+test("Service Worker が、画面に要るファイルを全部保存する", async () => {
+    const sw = await readFile(new URL("sw.js", root), "utf8");
+    const listed = new Set([...sw.matchAll(/"\.\/([^"]*)"/g)].map(match => match[1]));
+    const dataFiles = (await readdir(new URL("data/", root))).filter(name => name.endsWith(".csv"));
+    const iconFiles = (await readdir(new URL("icons/", root)));
+    const required = [
+        "", "index.html", "manifest.webmanifest", "css/style.css",
+        ...jsFiles.map(name => `js/${name}`),
+        ...dataFiles.map(name => `data/${name}`),
+        ...iconFiles.map(name => `icons/${name}`)
+    ];
+    for (const path of required) {
+        assert.ok(listed.has(path), `sw.js の APP_FILES に ./${path} がない`);
+    }
+});
+
+test("manifest のアイコンが実在する", async () => {
+    const manifest = JSON.parse(await readFile(new URL("manifest.webmanifest", root), "utf8"));
+    assert.equal(manifest.start_url, "./");
+    for (const icon of manifest.icons) {
+        await readFile(new URL(icon.src, root));
+    }
+});
