@@ -4,6 +4,13 @@ import { isKatakanaName } from "./recipeRules.js";
 import { clearAdditions, loadAdditions } from "./recipeStorage.js";
 import { setupIngredientSuggestions } from "./ingredientSuggestions.js";
 import { setupRecipeEditor } from "./recipeEditor.js";
+import {
+    addRecentSearch,
+    clearRecentSearches,
+    loadFavorites,
+    loadRecentSearches,
+    toggleFavorite
+} from "./preferences.js";
 
 // HTMLの部品を取得する
 const searchScreen = document.getElementById("search-screen");
@@ -19,6 +26,14 @@ const recipeList = document.getElementById("recipe-list");
 const resultOptions = document.getElementById("result-options");
 const onlyAllMatchCheckbox = document.getElementById("only-all-match");
 const showMoreButton = document.getElementById("show-more-button");
+
+const recentSection = document.getElementById("recent-searches");
+const recentList = document.getElementById("recent-list");
+const clearRecentButton = document.getElementById("clear-recent-button");
+
+const favoritesDetails = document.getElementById("favorites");
+const favoritesSummary = document.getElementById("favorites-summary");
+const favoriteList = document.getElementById("favorite-list");
 
 const recipeNameInput = document.getElementById("recipe-name");
 const backButton = document.getElementById("back-button");
@@ -164,23 +179,79 @@ function buildResultMessage(total, shownCount) {
     return [message, ...notes].join("\n");
 }
 
-// 料理1件分の li 要素を作る
-// inputCount：入力した食材の数（2つ以上のときだけ「使う食材」を添える）
-function createRecipeItem(result, inputCount) {
-    const item = document.createElement("li");
+// 料理名から、Googleでレシピを探すリンクを作る（新しいタブで開く）
+function createRecipeLink(recipeName) {
     const link = document.createElement("a");
 
-    // 料理名を使って検索URLを作る
-    const keyword = encodeURIComponent(result.recipeName + " レシピ");
-
-    link.href = "https://www.google.com/search?q=" + keyword;
-    link.textContent = result.recipeName;
-
-    // 新しいタブで検索結果を開く
+    link.href = "https://www.google.com/search?q="
+        + encodeURIComponent(recipeName + " レシピ");
+    link.textContent = recipeName;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
 
-    item.appendChild(link);
+    return link;
+}
+
+// お気に入りに入れる・外すボタン（☆／★）を作る
+function createFavoriteButton(recipeName, favorites) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "favorite-button";
+    button.dataset.recipeName = recipeName;
+    button.setAttribute("aria-label", `「${recipeName}」をお気に入りに入れる`);
+    setFavoriteButtonState(button, favorites.includes(recipeName));
+
+    button.addEventListener("click", () => {
+        let isFavorite;
+
+        try {
+            isFavorite = toggleFavorite(recipeName);
+        } catch (error) {
+            showError(error);
+            return;
+        }
+
+        // お気に入り一覧のボタンは一覧ごと作り直して消えるので、先に覚えておく
+        const wasInFavoriteList = favoriteList.contains(button);
+
+        // 同じ料理のボタン（結果とお気に入り一覧）をそろえる
+        updateFavoriteButtons(recipeName, isFavorite);
+        renderFavorites();
+
+        if (wasInFavoriteList) {
+            (favoritesDetails.hidden ? searchInput : favoritesSummary).focus();
+        }
+
+        statusMessage.textContent = isFavorite
+            ? `「${recipeName}」をお気に入りに入れました。`
+            : `「${recipeName}」をお気に入りから外しました。`;
+    });
+
+    return button;
+}
+
+// ボタンの見た目と、押されているかどうか（読み上げ用）をそろえる
+function setFavoriteButtonState(button, isFavorite) {
+    button.textContent = isFavorite ? "★" : "☆";
+    button.setAttribute("aria-pressed", isFavorite ? "true" : "false");
+}
+
+function updateFavoriteButtons(recipeName, isFavorite) {
+    for (const button of recipeList.querySelectorAll(".favorite-button")) {
+        if (button.dataset.recipeName === recipeName) {
+            setFavoriteButtonState(button, isFavorite);
+        }
+    }
+}
+
+// 料理1件分の li 要素を作る
+// inputCount：入力した食材の数（2つ以上のときだけ「使う食材」を添える）
+function createRecipeItem(result, inputCount, favorites) {
+    const item = document.createElement("li");
+    const text = document.createElement("div");
+    text.className = "recipe-text";
+
+    text.appendChild(createRecipeLink(result.recipeName));
 
     if (inputCount > 1) {
         const matched = document.createElement("p");
@@ -188,11 +259,62 @@ function createRecipeItem(result, inputCount) {
         matched.textContent =
             `使う食材：${result.matchedIngredients.join("・")}`
             + `（${result.matchedIngredients.length}/${inputCount}）`;
-        item.appendChild(matched);
+        text.appendChild(matched);
     }
+
+    item.append(text, createFavoriteButton(result.recipeName, favorites));
 
     return item;
 }
+
+// お気に入りの一覧を作り直す（1件もなければ出さない）
+function renderFavorites() {
+    const favorites = loadFavorites();
+
+    favoritesDetails.hidden = favorites.length === 0;
+    favoritesSummary.textContent = `お気に入り（${favorites.length}品）`;
+
+    favoriteList.replaceChildren(...favorites.map(recipeName => {
+        const item = document.createElement("li");
+        const text = document.createElement("div");
+        text.className = "recipe-text";
+        text.appendChild(createRecipeLink(recipeName));
+        item.append(text, createFavoriteButton(recipeName, favorites));
+        return item;
+    }));
+}
+
+// 最近の検索を作り直す（1件もなければ出さない）
+function renderRecentSearches() {
+    const recent = loadRecentSearches();
+
+    recentSection.hidden = recent.length === 0;
+
+    recentList.replaceChildren(...recent.map(query => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        const label = query.split(",").join("・");
+
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-label", `「${label}」でもう一度検索する`);
+        button.addEventListener("click", () => {
+            searchInput.value = query;
+            clearError();
+            displaySearchResults();
+        });
+
+        item.appendChild(button);
+        return item;
+    }));
+}
+
+clearRecentButton.addEventListener("click", () => {
+    clearRecentSearches();
+    renderRecentSearches();
+    statusMessage.textContent = "最近の検索を消しました。";
+    searchInput.focus();
+});
 
 // 案内文と「もっと見る」ボタンを、今の表示件数に合わせる
 function updateResultFooter(results) {
@@ -210,6 +332,7 @@ function updateResultFooter(results) {
 function renderResults() {
     const results = visibleResults();
     const inputCount = currentSearch.ingredientNames.length;
+    const favorites = loadFavorites();
 
     currentSearch.shownCount = Math.min(RESULTS_PER_PAGE, results.length);
 
@@ -217,7 +340,7 @@ function renderResults() {
     recipeList.replaceChildren(
         ...results
             .slice(0, currentSearch.shownCount)
-            .map(result => createRecipeItem(result, inputCount))
+            .map(result => createRecipeItem(result, inputCount, favorites))
     );
 
     updateResultFooter(results);
@@ -228,12 +351,13 @@ function showMoreResults() {
     const results = visibleResults();
     const inputCount = currentSearch.ingredientNames.length;
     const from = currentSearch.shownCount;
+    const favorites = loadFavorites();
 
     currentSearch.shownCount = Math.min(from + RESULTS_PER_PAGE, results.length);
 
     const items = results
         .slice(from, currentSearch.shownCount)
-        .map(result => createRecipeItem(result, inputCount));
+        .map(result => createRecipeItem(result, inputCount, favorites));
 
     recipeList.append(...items);
     updateResultFooter(results);
@@ -266,6 +390,14 @@ function displaySearchResults() {
         ingredientNames,
         Infinity
     );
+
+    // 最近の検索に残す（保存できなくても検索には困らないので、失敗は無視する）
+    try {
+        addRecentSearch(ingredientNames);
+    } catch (error) {
+        // 何もしない
+    }
+    renderRecentSearches();
 
     // 登録されていない食材は、検索に使わなかったことを知らせる
     const unknownNames = ingredientNames.filter(
@@ -429,13 +561,23 @@ async function initialize() {
     const loadedMessage = `読み込み完了：食材${recipes.size}種類`
         + (aliasesFailed ? "（漢字などでの検索は使えません）" : "");
 
-    // 検索欄に入力候補をつなぐ（追加したレシピの材料も、Mapを通して候補に出る）
+    // 検索欄と追加画面の材料名に入力候補をつなぐ（追加したレシピの材料も、Mapを通して候補に出る）
     setupIngredientSuggestions({
         input: searchInput,
         listbox: document.getElementById("search-suggestions"),
         liveRegion: document.getElementById("suggestions-status"),
         recipeSearch: recipeSearch
     });
+
+    setupIngredientSuggestions({
+        input: document.getElementById("ingredient-names"),
+        listbox: document.getElementById("ingredient-suggestions"),
+        liveRegion: document.getElementById("ingredient-suggestions-status"),
+        recipeSearch: recipeSearch
+    });
+
+    renderRecentSearches();
+    renderFavorites();
 
     searchInput.disabled = false;
     searchButton.disabled = false;

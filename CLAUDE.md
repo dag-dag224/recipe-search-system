@@ -13,9 +13,10 @@
 | `js/main.js` | 画面の操作・検索欄の入力チェック（読み替え）・結果の表示（50件ずつ・全部使う料理への絞り込み） |
 | `js/recipeRules.js` | 受け付ける形の判定：食材名は `^[ァ-ヶー]+$`、料理名・材料名に半角カンマ・改行は不可。検索・追加・保存がすべてここを使う |
 | `js/recipeData.js` | CSVを `fetch` で読み、`Map<食材名, Set<料理名>>` を作る（`Set` は入れた順＝CSVの順を保つ） |
-| `js/ingredientSuggestions.js` | 検索欄の入力候補（ARIAコンボボックス：表示・↑↓/Enter/Esc・選択） |
+| `js/ingredientSuggestions.js` | 入力候補（ARIAコンボボックス：表示・↑↓/Enter/Esc・選択）。検索欄と追加画面の材料名の2か所で使う。見た目は `.suggestions` クラス |
 | `js/recipeSearch.js` | `RecipeSearch` クラス：検索・入力候補の絞り込み・追加データの検証と反映。区切り文字とひらがな→カタカナ変換もここ |
 | `js/recipeEditor.js` | 追加画面：追加・直す・消す・ファイルへの書き出し／読み込み |
+| `js/preferences.js` | お気に入り（`recipeWeb.favorites.v1`）と最近の検索（`recipeWeb.recentSearches.v1`）。どちらも文字列の配列で、壊れていたら空として扱う |
 | `js/recipeStorage.js` | 追加レシピを `localStorage`（キー `recipeWeb.additionalRecipes.v1`）に保存・復元。書き出しファイルの形式（`format: "recipe-search-system/additional-recipes"`, `version: 1`）もここ |
 | `data/ingredient_recipes.csv` | 元データ。1行目は必ず `食材名,料理名` |
 | `data/ingredient_aliases.csv` | 読み替え表。1行目は `別名,食材名`。行き先は登録済みの食材名、別名は食材名そのものと重ならないこと（テストで確かめる） |
