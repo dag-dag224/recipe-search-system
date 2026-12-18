@@ -105,3 +105,53 @@ test("追加の反映：新しい食材も料理も検索に出る", () => {
     const { results } = search.searchByIngredients(["キャベツ"], 50);
     assert.deepEqual(results.map(r => r.recipeName), ["ロールキャベツ", "回鍋肉", "野菜炒め", "ニラ玉"]);
 });
+
+test("追加分を入れかえると、元のCSVの分は残り、追加分だけ変わる", () => {
+    const search = sample();
+    search.applyAdditions([{ ingredientName: "ニラ", recipeName: "ニラ玉" }]);
+    const recipesRef = search.recipes;
+
+    search.setAdditions([{ ingredientName: "キャベツ", recipeName: "コールスロー" }]);
+
+    assert.equal(search.recipes, recipesRef, "同じ Map のまま入れかえる");
+    assert.equal(search.hasIngredient("ニラ"), false);
+    assert.deepEqual(
+        [...search.recipes.get("キャベツ")],
+        ["ロールキャベツ", "回鍋肉", "野菜炒め", "コールスロー"]
+    );
+
+    search.setAdditions([]);
+    assert.deepEqual([...search.recipes.get("キャベツ")], ["ロールキャベツ", "回鍋肉", "野菜炒め"]);
+});
+
+test("元のCSVにある組み合わせかを見分ける", () => {
+    const search = sample();
+    search.applyAdditions([{ ingredientName: "ニラ", recipeName: "回鍋肉" }]);
+    assert.equal(search.isBaseEntry({ ingredientName: "キャベツ", recipeName: "回鍋肉" }), true);
+    assert.equal(search.isBaseEntry({ ingredientName: "ニラ", recipeName: "回鍋肉" }), false);
+    assert.equal(search.isBaseEntry({ ingredientName: "ソンザイシナイ", recipeName: "x" }), false);
+});
+
+test("入力の確認だけをする（表は変えない）", () => {
+    const search = sample();
+    assert.deepEqual(
+        search.parseRecipeInput(" 回鍋肉 ", "キャベツ, ニラ ,ニラ"),
+        { name: "回鍋肉", ingredients: ["キャベツ", "ニラ"] }
+    );
+    assert.equal(search.hasIngredient("ニラ"), false);
+});
+
+test("読み込んだデータが検索に使える形かを見分ける", () => {
+    const search = sample();
+    assert.equal(search.isUsableEntry({ ingredientName: "ニラ", recipeName: "ニラ玉" }), true);
+    for (const entry of [
+        null,
+        { ingredientName: "にら", recipeName: "ニラ玉" },
+        { ingredientName: "ニラ", recipeName: " ニラ玉" },
+        { ingredientName: "ニラ", recipeName: "" },
+        { ingredientName: "ニラ", recipeName: "a,b" },
+        { ingredientName: "ニラ" }
+    ]) {
+        assert.equal(search.isUsableEntry(entry), false, JSON.stringify(entry));
+    }
+});

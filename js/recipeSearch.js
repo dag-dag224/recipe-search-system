@@ -53,7 +53,10 @@ function compareCandidates(a, b) {
 export class RecipeSearch {
 
     constructor(recipes) {
-        // CSVから作った Map<食材名, Set<料理名>> を保持する
+        // CSVから作った元の表（追加分を消したときに戻せるよう、別に持っておく）
+        this.baseRecipes = cloneRecipes(recipes);
+
+        // 検索に使う表：Map<食材名, Set<料理名>>（元の表＋このブラウザーで追加した分）
         this.recipes = recipes;
     }
 
@@ -156,9 +159,9 @@ export class RecipeSearch {
         }));
     }
 
-    // 入力を確認し、新しく追加するデータを作る
-    // この段階ではMapを変更しない
-    prepareAddition(recipeName, ingredientNames) {
+    // 料理名と材料名の入力を確かめ、{ name, ingredients }（材料は重複なし）を返す
+    // 誤りがあれば、利用者向けの文で Error を投げる。表は変えない
+    parseRecipeInput(recipeName, ingredientNames) {
         const name = recipeName.trim();
         const ingredientsInput = ingredientNames.trim();
 
@@ -206,29 +209,44 @@ export class RecipeSearch {
         }
 
         // Setを使い、入力内で重複した材料名を取り除く
-        const uniqueIngredients = new Set(ingredients);
-
-        const entries = [];
-
-        for (const ingredientName of uniqueIngredients) {
-            const recipeNames = this.recipes.get(ingredientName);
-
-            // すでに登録されている組み合わせは追加しない
-            if (recipeNames?.has(name)) {
-                continue;
-            }
-
-            entries.push({
-                ingredientName: ingredientName,
-                recipeName: name
-            });
-        }
-
-        return entries;
+        return { name, ingredients: [...new Set(ingredients)] };
     }
 
-    // データを検索用Mapに反映する
-    // 起動時の保存データ復元にも使用する
+    // 入力を確認し、新しく追加するデータを作る
+    // すでに登録されている組み合わせ（CSV・追加済み）は含めない。表は変えない
+    prepareAddition(recipeName, ingredientNames) {
+        const { name, ingredients } =
+            this.parseRecipeInput(recipeName, ingredientNames);
+
+        return ingredients
+            .filter(ingredientName =>
+                !this.recipes.get(ingredientName)?.has(name)
+            )
+            .map(ingredientName => ({
+                ingredientName: ingredientName,
+                recipeName: name
+            }));
+    }
+
+    // 元のCSVにある組み合わせか
+    isBaseEntry(entry) {
+        return this.baseRecipes.get(entry.ingredientName)?.has(entry.recipeName)
+            ?? false;
+    }
+
+    // 保存データ（読み込んだファイルなど）の1件が、検索に使える形か
+    isUsableEntry(entry) {
+        return entry !== null
+            && typeof entry === "object"
+            && typeof entry.ingredientName === "string"
+            && typeof entry.recipeName === "string"
+            && isKatakanaName(entry.ingredientName)
+            && entry.recipeName.trim() === entry.recipeName
+            && entry.recipeName !== ""
+            && !hasForbiddenChars(entry.recipeName);
+    }
+
+    // データを検索用Mapに足す
     applyAdditions(entries) {
         for (const entry of entries) {
             let recipeNames = this.recipes.get(entry.ingredientName);
@@ -242,4 +260,27 @@ export class RecipeSearch {
             recipeNames.add(entry.recipeName);
         }
     }
+
+    // 検索用Mapを「元の表＋entries」で作り直す（追加分を消したり直したりしたとき）
+    // 同じ Map のまま中身を入れかえるので、ほかの部品が持っている参照も使える
+    setAdditions(entries) {
+        this.recipes.clear();
+
+        for (const [ingredientName, recipeNames] of this.baseRecipes) {
+            this.recipes.set(ingredientName, new Set(recipeNames));
+        }
+
+        this.applyAdditions(entries);
+    }
+}
+
+// 表をまるごと写す（Set も新しく作る）
+function cloneRecipes(recipes) {
+    const copy = new Map();
+
+    for (const [ingredientName, recipeNames] of recipes) {
+        copy.set(ingredientName, new Set(recipeNames));
+    }
+
+    return copy;
 }
