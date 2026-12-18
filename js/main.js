@@ -1,9 +1,6 @@
 import { loadRecipes } from "./recipeData.js";
-import {
-    RecipeSearch,
-    isKatakanaName,
-    splitIngredientNames
-} from "./recipeSearch.js";
+import { RecipeSearch, splitIngredientNames } from "./recipeSearch.js";
+import { isKatakanaName } from "./recipeRules.js";
 import { loadAdditions, saveAdditions } from "./recipeStorage.js";
 import { setupIngredientSuggestions } from "./ingredientSuggestions.js";
 
@@ -53,6 +50,12 @@ function clearError() {
     errorMessage.hidden = true;
 }
 
+// 画面を切り替えるときなどに、前の案内とエラーを消す
+function clearMessages() {
+    clearError();
+    statusMessage.textContent = "";
+}
+
 // 検索画面を表示する
 function showSearchScreen() {
     addScreen.hidden = true;
@@ -67,6 +70,93 @@ function showAddScreen() {
     recipeNameInput.focus();
 }
 
+// 検索欄の食材名を確かめる
+// 問題があれば { error: 案内文 }、なければ { ingredientNames } を返す
+function checkSearchInput(text) {
+    const ingredientNames = splitIngredientNames(text);
+
+    if (ingredientNames.length === 0) {
+        return { error: "食材を入力してください。" };
+    }
+
+    if (ingredientNames.length > MAX_SEARCH_INGREDIENTS) {
+        return {
+            error: `食材は${MAX_SEARCH_INGREDIENTS}個までにしてください。`
+                + `（今は${ingredientNames.length}個です）`
+        };
+    }
+
+    // 全角カタカナ以外が含まれていれば、検索せずに案内する
+    const invalidNames = ingredientNames.filter(
+        name => !isKatakanaName(name)
+    );
+
+    if (invalidNames.length > 0) {
+        return {
+            error: `${quoteNames(invalidNames)}は全角カタカナで入力してください。`
+        };
+    }
+
+    return { ingredientNames };
+}
+
+// 検索結果の上に出す案内文を作る
+function buildResultMessage(ingredientNames, total, shownCount) {
+    const inputLabel = `「${ingredientNames.join("・")}」`;
+
+    if (total === 0) {
+        return `${inputLabel}に該当する料理はありません。`;
+    }
+
+    let message = total > shownCount
+        ? `${inputLabel}を使う料理：全${total}件のうち、`
+            + `関連性の高い${shownCount}件を表示`
+        : `${inputLabel}を使う料理：${total}件`;
+
+    // 登録されていない食材は、検索に使わなかったことを知らせる
+    const unknownNames = ingredientNames.filter(
+        name => !recipeSearch.hasIngredient(name)
+    );
+
+    if (unknownNames.length > 0) {
+        message +=
+            `\n${quoteNames(unknownNames)}は登録されていない食材のため、`
+            + "検索に使いませんでした。";
+    }
+
+    return message;
+}
+
+// 料理1件分の li 要素を作る
+// inputCount：入力した食材の数（2つ以上のときだけ「使う食材」を添える）
+function createRecipeItem(result, inputCount) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+
+    // 料理名を使って検索URLを作る
+    const keyword = encodeURIComponent(result.recipeName + " レシピ");
+
+    link.href = "https://www.google.com/search?q=" + keyword;
+    link.textContent = result.recipeName;
+
+    // 新しいタブで検索結果を開く
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    item.appendChild(link);
+
+    if (inputCount > 1) {
+        const matched = document.createElement("p");
+        matched.className = "matched-ingredients";
+        matched.textContent =
+            `使う食材：${result.matchedIngredients.join("・")}`
+            + `（${result.matchedIngredients.length}/${inputCount}）`;
+        item.appendChild(matched);
+    }
+
+    return item;
+}
+
 // 検索結果を表示する
 function displaySearchResults() {
     if (recipeSearch === null) {
@@ -76,91 +166,27 @@ function displaySearchResults() {
     // 前回の検索結果を消す
     recipeList.replaceChildren();
 
-    const ingredientNames = splitIngredientNames(searchInput.value);
+    const { error, ingredientNames } = checkSearchInput(searchInput.value);
 
-    if (ingredientNames.length === 0) {
-        resultMessage.textContent = "食材を入力してください。";
+    if (error) {
+        resultMessage.textContent = error;
         return;
     }
 
-    if (ingredientNames.length > MAX_SEARCH_INGREDIENTS) {
-        resultMessage.textContent =
-            `食材は${MAX_SEARCH_INGREDIENTS}個までにしてください。`
-            + `（今は${ingredientNames.length}個です）`;
-        return;
-    }
-
-    // 全角カタカナ以外が含まれていれば、検索せずに案内する
-    const invalidNames = ingredientNames.filter(
-        name => !isKatakanaName(name)
-    );
-
-    if (invalidNames.length > 0) {
-        resultMessage.textContent =
-            `${quoteNames(invalidNames)}は全角カタカナで入力してください。`;
-        return;
-    }
-
-    // 全角カタカナなら検索する
     const { total, results } = recipeSearch.searchByIngredients(
         ingredientNames,
         MAX_SEARCH_RESULTS
     );
 
-    const inputLabel = `「${ingredientNames.join("・")}」`;
+    resultMessage.textContent =
+        buildResultMessage(ingredientNames, total, results.length);
 
-    // 登録されていない食材は、検索に使わなかったことを知らせる
-    const unknownNames = ingredientNames.filter(
-        name => !recipeSearch.hasIngredient(name)
+    // 部品をまとめて作り、画面へは1回で入れる
+    recipeList.replaceChildren(
+        ...results.map(result =>
+            createRecipeItem(result, ingredientNames.length)
+        )
     );
-
-    if (total === 0) {
-        resultMessage.textContent =
-            `${inputLabel}に該当する料理はありません。`;
-        return;
-    }
-
-    let message = total > MAX_SEARCH_RESULTS
-        ? `${inputLabel}を使う料理：全${total}件のうち、`
-            + `関連性の高い${results.length}件を表示`
-        : `${inputLabel}を使う料理：${total}件`;
-
-    if (unknownNames.length > 0) {
-        message +=
-            `\n${quoteNames(unknownNames)}は登録されていない食材のため、`
-            + "検索に使いませんでした。";
-    }
-
-    resultMessage.textContent = message;
-
-    for (const result of results) {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-
-        // 料理名を使って検索URLを作る
-        const keyword = encodeURIComponent(result.recipeName + " レシピ");
-
-        link.href = "https://www.google.com/search?q=" + keyword;
-        link.textContent = result.recipeName;
-
-        // 新しいタブで検索結果を開く
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-
-        item.appendChild(link);
-
-        // 食材を複数入れたときだけ、使う食材を添える
-        if (ingredientNames.length > 1) {
-            const matched = document.createElement("p");
-            matched.className = "matched-ingredients";
-            matched.textContent =
-                `使う食材：${result.matchedIngredients.join("・")}`
-                + `（${result.matchedIngredients.length}/${ingredientNames.length}）`;
-            item.appendChild(matched);
-        }
-
-        recipeList.appendChild(item);
-    }
 }
 
 // 検索ボタン・Enterキーで検索する
@@ -176,15 +202,13 @@ openAddButton.addEventListener("click", () => {
         return;
     }
 
-    clearError();
-    statusMessage.textContent = "";
+    clearMessages();
     showAddScreen();
 });
 
 // 検索画面へ戻る
 backButton.addEventListener("click", () => {
-    clearError();
-    statusMessage.textContent = "";
+    clearMessages();
     showSearchScreen();
 });
 
@@ -196,8 +220,7 @@ addForm.addEventListener("submit", event => {
         return;
     }
 
-    clearError();
-    statusMessage.textContent = "";
+    clearMessages();
 
     const recipeName = recipeNameInput.value.trim();
     const ingredientNames = ingredientNamesInput.value.trim();

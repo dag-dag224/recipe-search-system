@@ -7,6 +7,22 @@
     <title>レシピ検索</title>
 
     <link rel="stylesheet" href="./css/style.css">
+
+    <!-- main.js が読み込む部品とCSVを、最初から並べて取りにいく
+         （書かないと main.js → 部品 → CSV の順に1つずつ待つことになる）
+         CSVは fetch で使うので as="fetch" と crossorigin が必要 -->
+    <link rel="modulepreload" href="./js/recipeData.js">
+    <link rel="modulepreload" href="./js/recipeSearch.js">
+    <link rel="modulepreload" href="./js/recipeRules.js">
+    <link rel="modulepreload" href="./js/recipeStorage.js">
+    <link rel="modulepreload" href="./js/ingredientSuggestions.js">
+    <link
+        rel="preload"
+        href="./data/ingredient_recipes.csv"
+        as="fetch"
+        crossorigin="anonymous"
+    >
+
     <script type="module" src="./js/main.js"></script>
 </head>
 
