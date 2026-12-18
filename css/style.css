@@ -279,14 +279,111 @@ input:disabled {
     flex: 1;
 }
 
-#back-button {
+/* 白地のボタン（戻る・やめる・書き出しなど、主でない操作） */
+.secondary-button {
     border: 1px solid #87998c;
     background-color: white;
     color: #25332a;
 }
 
-#back-button:hover {
+.secondary-button:hover:not(:disabled) {
     background-color: #edf3ee;
+}
+
+/* 保存データが壊れたときの立て直しボタン */
+#reset-additions-button {
+    width: 100%;
+    margin: 0 0 16px;
+}
+
+/* 直しているときのお知らせ */
+.notice {
+    margin: 0 0 16px;
+    padding: 12px;
+    border-left: 4px solid #1565c0;
+    border-radius: 6px;
+    background-color: #e3eefb;
+    overflow-wrap: anywhere;
+}
+
+/* 説明の小さな文 */
+.help-text {
+    margin: 0 0 12px;
+    color: #526057;
+    font-size: 0.9rem;
+}
+
+/* 追加したレシピの一覧 */
+#my-recipes {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #dce5de;
+}
+
+#my-recipes h3:not(:first-child) {
+    margin-top: 28px;
+}
+
+#my-recipes-message {
+    margin: 0 0 12px;
+}
+
+#my-recipe-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#my-recipe-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-left: 4px solid #87998c;
+    border-radius: 6px;
+    background-color: #f4f7f4;
+    overflow-wrap: anywhere;
+}
+
+#my-recipe-list .my-recipe-text {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+#my-recipe-list .my-recipe-name {
+    margin: 0;
+    font-weight: bold;
+}
+
+#my-recipe-list .my-recipe-ingredients {
+    margin: 2px 0 0;
+    color: #526057;
+    font-size: 0.85rem;
+}
+
+#my-recipe-list .my-recipe-actions {
+    display: flex;
+    gap: 8px;
+}
+
+#my-recipe-list .my-recipe-actions button {
+    min-height: 44px;
+    padding: 8px 14px;
+}
+
+/* 消すボタンは赤系にして、取り返しのつかない操作だと分かるようにする */
+.danger-button {
+    border: 1px solid #ba3333;
+    background-color: white;
+    color: #8a2020;
+}
+
+.danger-button:hover:not(:disabled) {
+    background-color: #fff0f0;
 }
 
 /* 状況・エラーメッセージ */

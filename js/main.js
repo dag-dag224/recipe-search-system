@@ -1,8 +1,9 @@
 import { loadRecipes } from "./recipeData.js";
 import { RecipeSearch, splitIngredientNames } from "./recipeSearch.js";
 import { isKatakanaName } from "./recipeRules.js";
-import { loadAdditions, saveAdditions } from "./recipeStorage.js";
+import { clearAdditions, loadAdditions } from "./recipeStorage.js";
 import { setupIngredientSuggestions } from "./ingredientSuggestions.js";
+import { setupRecipeEditor } from "./recipeEditor.js";
 
 // HTMLの部品を取得する
 const searchScreen = document.getElementById("search-screen");
@@ -16,16 +17,18 @@ const openAddButton = document.getElementById("open-add-button");
 const resultMessage = document.getElementById("result-message");
 const recipeList = document.getElementById("recipe-list");
 
-const addForm = document.getElementById("add-form");
 const recipeNameInput = document.getElementById("recipe-name");
-const ingredientNamesInput = document.getElementById("ingredient-names");
 const backButton = document.getElementById("back-button");
+const resetAdditionsButton = document.getElementById("reset-additions-button");
 
 const statusMessage = document.getElementById("status-message");
 const errorMessage = document.getElementById("error-message");
 
 // 検索と追加で共有するオブジェクト
 let recipeSearch = null;
+
+// 追加画面（setupRecipeEditor の戻り値。読み込み前は null）
+let recipeEditor = null;
 
 // 一度に検索できる食材の数と、表示する料理の数
 const MAX_SEARCH_INGREDIENTS = 10;
@@ -65,6 +68,7 @@ function showSearchScreen() {
 
 // 追加画面を表示する
 function showAddScreen() {
+    recipeEditor.refresh();
     searchScreen.hidden = true;
     addScreen.hidden = false;
     recipeNameInput.focus();
@@ -209,60 +213,65 @@ openAddButton.addEventListener("click", () => {
 // 検索画面へ戻る
 backButton.addEventListener("click", () => {
     clearMessages();
+    recipeEditor.reset();
     showSearchScreen();
 });
 
-// 確定ボタンでレシピを追加する
-addForm.addEventListener("submit", event => {
-    event.preventDefault();
+// 検索欄に食材が入っていれば、結果を今の表で出し直す
+function refreshSearchResults() {
+    if (searchInput.value.trim() !== "") {
+        displaySearchResults();
+    }
+}
 
-    if (recipeSearch === null) {
+// 追加画面をつなぐ（追加データが読めたときだけ呼ぶ）
+function enableRecipeEditor() {
+    recipeEditor = setupRecipeEditor({
+        recipeSearch: recipeSearch,
+        messages: {
+            showStatus: text => {
+                statusMessage.textContent = text;
+            },
+            showError: showError,
+            clear: clearMessages
+        },
+        onAdded: () => {
+            showSearchScreen();
+            refreshSearchResults();
+        },
+        onChanged: refreshSearchResults
+    });
+
+    openAddButton.disabled = false;
+}
+
+// 壊れた保存データを消して、追加できる状態に戻す
+resetAdditionsButton.addEventListener("click", () => {
+    const ok = window.confirm(
+        "このブラウザーで追加したレシピのデータを消します。\n"
+        + "読めなくなったデータは元に戻せません。よろしいですか？"
+    );
+
+    if (!ok) {
         return;
     }
 
-    clearMessages();
-
-    const recipeName = recipeNameInput.value.trim();
-    const ingredientNames = ingredientNamesInput.value.trim();
-
     try {
-        // 入力内容を確認し、未登録の組み合わせを準備する
-        const newEntries = recipeSearch.prepareAddition(
-            recipeName,
-            ingredientNames
-        );
-
-        if (newEntries.length === 0) {
-            statusMessage.textContent =
-                "入力した食材と料理名の組み合わせは、すべて登録済みです。";
-            return;
-        }
-
-        // 先にブラウザーへ保存する
-        saveAdditions(newEntries);
-
-        // 保存に成功したら検索用Mapへ反映する
-        recipeSearch.applyAdditions(newEntries);
-
-        // 入力欄を空にする
-        addForm.reset();
-
-        // 検索画面へ戻る
-        showSearchScreen();
-
-        // 検索欄に食材が入っていれば、結果も更新する
-        if (searchInput.value.trim() !== "") {
-            displaySearchResults();
-        }
-
-        statusMessage.textContent =
-            `「${recipeName}」を${newEntries.length}種類の食材に追加し、`
-            + "このブラウザーに保存しました。";
-
+        clearAdditions();
     } catch (error) {
-        // 保存失敗時は入力内容を残す
         showError(error);
+        return;
     }
+
+    recipeSearch.setAdditions([]);
+    resetAdditionsButton.hidden = true;
+    clearError();
+    enableRecipeEditor();
+    refreshSearchResults();
+
+    statusMessage.textContent =
+        "追加したレシピのデータを消しました。レシピの追加ができます。";
+    searchInput.focus();
 });
 
 // 起動時の読み込み処理
@@ -316,10 +325,11 @@ async function initialize() {
                     + "レシピの追加はできません。"
                 : String(error)
         );
+        resetAdditionsButton.hidden = false;
         return;
     }
 
-    openAddButton.disabled = false;
+    enableRecipeEditor();
 
     statusMessage.textContent =
         `読み込み完了：食材${recipes.size}種類`;

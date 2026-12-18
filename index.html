@@ -16,6 +16,7 @@
     <link rel="modulepreload" href="./js/recipeRules.js">
     <link rel="modulepreload" href="./js/recipeStorage.js">
     <link rel="modulepreload" href="./js/ingredientSuggestions.js">
+    <link rel="modulepreload" href="./js/recipeEditor.js">
     <link
         rel="preload"
         href="./data/ingredient_recipes.csv"
@@ -40,6 +41,11 @@
 
         <!-- エラーメッセージ -->
         <p id="error-message" role="alert" hidden></p>
+
+        <!-- 保存データが壊れて読めないときだけ出す -->
+        <button type="button" id="reset-additions-button" class="secondary-button" hidden>
+            追加したレシピのデータを消して、使えるようにする
+        </button>
 
         <!-- 検索画面 -->
         <section id="search-screen" aria-labelledby="search-heading">
@@ -112,7 +118,7 @@
             </section>
 
             <button type="button" id="open-add-button" disabled>
-                レシピを追加する
+                レシピの追加・管理
             </button>
         </section>
 
@@ -122,7 +128,10 @@
             aria-labelledby="add-heading"
             hidden
         >
-            <h2 id="add-heading">レシピ追加</h2>
+            <h2 id="add-heading">レシピの追加・管理</h2>
+
+            <!-- 直しているときだけ「「○○」を直しています」と出す -->
+            <p id="edit-notice" class="notice" hidden></p>
 
             <form id="add-form">
                 <div class="form-group">
@@ -171,11 +180,50 @@
                         確定
                     </button>
 
-                    <button type="button" id="back-button">
+                    <button type="button" id="cancel-edit-button" class="secondary-button" hidden>
+                        直すのをやめる
+                    </button>
+
+                    <button type="button" id="back-button" class="secondary-button">
                         戻る
                     </button>
                 </div>
             </form>
+
+            <!-- このブラウザーで追加したレシピ -->
+            <section id="my-recipes" aria-labelledby="my-recipes-heading">
+                <h3 id="my-recipes-heading" tabindex="-1">追加したレシピ</h3>
+
+                <p id="my-recipes-message">まだ追加したレシピはありません。</p>
+
+                <!-- JavaScriptで料理ごとの li 要素を追加する -->
+                <ul id="my-recipe-list"></ul>
+
+                <h3>別の端末に移す・控えをとる</h3>
+
+                <p class="help-text">
+                    追加したレシピをファイルに書き出し、別の端末やブラウザーで読み込めます。
+                    読み込むと、今あるレシピに足されます（消えません）。
+                </p>
+
+                <div class="button-group">
+                    <button type="button" id="export-button" class="secondary-button">
+                        ファイルに書き出す
+                    </button>
+
+                    <button type="button" id="import-button" class="secondary-button">
+                        ファイルから読み込む
+                    </button>
+                </div>
+
+                <!-- 「ファイルから読み込む」で開くファイル選択（画面には出さない） -->
+                <input
+                    type="file"
+                    id="import-file"
+                    accept=".json,application/json"
+                    hidden
+                >
+            </section>
         </section>
 
         <noscript>
