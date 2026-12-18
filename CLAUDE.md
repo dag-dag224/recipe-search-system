@@ -9,6 +9,7 @@
 | ファイル | 役割 |
 | --- | --- |
 | `index.html` | 検索画面と追加画面（追加画面は `hidden` で切り替え） |
+| `manifest.webmanifest`・`sw.js`・`icons/` | ホーム画面に入れる設定と、電波がなくても使うための Service Worker |
 | `css/style.css` | 見た目 |
 | `js/main.js` | 画面の操作・検索欄の入力チェック（読み替え）・結果の表示（50件ずつ・全部使う料理への絞り込み） |
 | `js/recipeRules.js` | 受け付ける形の判定：食材名は `^[ァ-ヶー]+$`、料理名・材料名に半角カンマ・改行は不可。検索・追加・保存がすべてここを使う |
@@ -24,7 +25,8 @@
 - 追加したレシピはCSVには書き戻さず、その端末のブラウザーにだけ保存する。`RecipeSearch` はCSVの表（`baseRecipes`）を別に持ち、追加分を消したり直したりしたら `setAdditions()` で作り直す。
 - 料理名・材料名に半角カンマや改行は入れられない（CSVと保存形式を壊さないため）。この判定は `recipeRules.js` の `hasForbiddenChars()` にまとめてある。
 - `fetch` を使うので `file://` では動かない。ローカルサーバー経由で開く。
-- JSファイルを足したら `index.html` の `modulepreload` にも足す（並べて読み込むため）。CSVの場所を変えたら `preload` の `href` も合わせる。
+- JSファイルを足したら `index.html` の `modulepreload` と `sw.js` の `APP_FILES` にも足す（並べて読み込む・電波がなくても使うため）。CSVやアイコンも `APP_FILES` に入れる。どちらもテストで確かめている。
+- `sw.js` はネット優先（取れなければ保存分）。保存するファイルの一覧を変えたら `CACHE_NAME` の数字を上げる。
 
 ## 動かし方・確認
 
