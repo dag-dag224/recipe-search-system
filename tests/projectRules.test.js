@@ -6,13 +6,42 @@ import { readFile, readdir } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const jsFiles = (await readdir(new URL("js/", root))).filter(name => name.endsWith(".js"));
 
-test("main.js 以外のJSファイルは、すべて index.html の modulepreload に書いてある", async () => {
-    const html = await readFile(new URL("index.html", root), "utf8");
-    const preloaded = [...html.matchAll(/rel="modulepreload"\s+href="\.\/js\/([^"]+)"/g)]
-        .map(match => match[1])
-        .sort();
-    const expected = jsFiles.filter(name => name !== "main.js").sort();
-    assert.deepEqual(preloaded, expected);
+const htmlFiles = (await readdir(root)).filter(name => name.endsWith(".html"));
+
+// 入口のJSから、import でたどれる部品をすべて集める
+async function collectModules(name, found = new Set()) {
+    const code = await readFile(new URL(`js/${name}`, root), "utf8");
+
+    for (const [, imported] of code.matchAll(/from "\.\/([^"]+)"/g)) {
+        if (!found.has(imported)) {
+            found.add(imported);
+            await collectModules(imported, found);
+        }
+    }
+
+    return found;
+}
+
+test("各ページの modulepreload が、そのページで使う部品と同じ", async () => {
+    const usedFiles = new Set();
+
+    for (const page of htmlFiles) {
+        const html = await readFile(new URL(page, root), "utf8");
+        const entry = html.match(/<script type="module" src="\.\/js\/([^"]+)"/)[1];
+        const modules = await collectModules(entry);
+        const preloaded = [...html.matchAll(/rel="modulepreload"\s+href="\.\/js\/([^"]+)"/g)]
+            .map(match => match[1])
+            .sort();
+
+        assert.deepEqual(preloaded, [...modules].sort(), page);
+
+        for (const name of [entry, ...modules]) {
+            usedFiles.add(name);
+        }
+    }
+
+    // どのページからも使われないJSが残っていないか
+    assert.deepEqual([...usedFiles].sort(), [...jsFiles].sort());
 });
 
 test("画面に文字を入れるときに innerHTML を使っていない", async () => {
@@ -43,7 +72,7 @@ test("Service Worker が、画面に要るファイルを全部保存する", as
     const dataFiles = (await readdir(new URL("data/", root))).filter(name => name.endsWith(".csv"));
     const iconFiles = (await readdir(new URL("icons/", root)));
     const required = [
-        "", "index.html", "manifest.webmanifest", "css/style.css",
+        "", ...htmlFiles, "manifest.webmanifest", "css/style.css",
         ...jsFiles.map(name => `js/${name}`),
         ...dataFiles.map(name => `data/${name}`),
         ...iconFiles.map(name => `icons/${name}`)
