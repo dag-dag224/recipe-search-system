@@ -1,6 +1,7 @@
 import {
     MEAL_TIMES,
     PLAN_STATUS,
+    changePlanDate,
     STATUS,
     deletePlan,
     loadCategories,
@@ -12,6 +13,7 @@ import {
 } from "./shoppingStorage.js";
 import {
     createButton,
+    createDateEditor,
     formatShortDate,
     perform,
     requestPersistence,
@@ -421,6 +423,21 @@ function createPlanElement(plan) {
     text.append(name, detail);
     element.appendChild(text);
 
+    const dateEditor = createDateEditor(plan.name, plan, value =>
+        perform(async () => {
+            await changePlanDate(plan.id, value);
+
+            // 移した先の日を開き、変わったことが見えるようにする
+            selectDate(value.date);
+            resetForm();
+            await refresh();
+            selectedHeading.scrollIntoView({ block: "start" });
+
+            return `「${plan.name}」を${formatShortDate(value.date)}の`
+                + `${MEAL_TIMES[value.time]}に変えました。`;
+        })
+    );
+
     if (!isPlanned) {
         if (plan.ingredients.length > 0) {
             const ingredients = document.createElement("span");
@@ -429,6 +446,10 @@ function createPlanElement(plan) {
             text.appendChild(ingredients);
         }
 
+        const cookedActions = document.createElement("div");
+        cookedActions.className = "item-actions";
+        cookedActions.appendChild(dateEditor.button);
+        element.append(cookedActions, dateEditor.form);
         return element;
     }
 
@@ -453,7 +474,8 @@ function createPlanElement(plan) {
 
     actions.append(
         cookLink,
-        createButton("変更", `${plan.name}：変更`, "secondary-button", () =>
+        dateEditor.button,
+        createButton("料理・食材を変える", `${plan.name}：料理・食材を変える`, "secondary-button", () =>
             startEditing(plan)
         ),
         createButton("削除", `${plan.name}：削除`, "danger-button", () => {
@@ -473,7 +495,7 @@ function createPlanElement(plan) {
             });
         })
     );
-    element.appendChild(actions);
+    element.append(actions, dateEditor.form);
     return element;
 }
 
