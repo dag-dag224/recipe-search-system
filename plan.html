@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>献立</title>
+
+    <meta name="theme-color" content="#286744">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" href="./icons/favicon-64.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+    <link rel="stylesheet" href="./css/style.css">
+
+    <!-- 使う部品を、最初から並べて取りにいく -->
+    <link rel="modulepreload" href="./js/shoppingStorage.js">
+    <link rel="modulepreload" href="./js/ingredientCategory.js">
+    <link rel="modulepreload" href="./js/common.js">
+    <link rel="modulepreload" href="./js/recipeData.js">
+    <link rel="modulepreload" href="./js/recipeRules.js">
+    <link rel="modulepreload" href="./js/recipeSearch.js">
+    <link rel="modulepreload" href="./js/recipeStorage.js">
+    <link rel="modulepreload" href="./js/recipeSuggestion.js">
+    <link rel="modulepreload" href="./js/ingredientMatching.js">
+    <link
+        rel="preload"
+        href="./data/ingredient_recipes.csv"
+        as="fetch"
+        crossorigin="anonymous"
+    >
+    <link
+        rel="preload"
+        href="./data/ingredient_aliases.csv"
+        as="fetch"
+        crossorigin="anonymous"
+    >
+
+    <script type="module" src="./js/plan.js"></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="header-text">
+                <h1>献立</h1>
+                <p>書いた献立から、買い物メモができます。</p>
+            </div>
+        </div>
+    </header>
+
+    <nav class="page-nav" aria-label="ページ切り替え">
+        <a href="./index.html">レシピ検索</a>
+        <a href="./plan.html" aria-current="page">献立</a>
+        <a href="./shopping.html">買い物メモ</a>
+        <a href="./cooked.html">作った記録</a>
+    </nav>
+
+    <main>
+        <!-- エラーメッセージ -->
+        <p id="error-message" role="alert" hidden></p>
+
+        <!-- カレンダー -->
+        <section class="panel" aria-labelledby="calendar-heading">
+            <div class="calendar-header">
+                <button
+                    type="button"
+                    id="previous-month"
+                    class="secondary-button"
+                    aria-label="前の月"
+                >＜</button>
+                <h2 id="calendar-heading" aria-live="polite"></h2>
+                <button
+                    type="button"
+                    id="next-month"
+                    class="secondary-button"
+                    aria-label="次の月"
+                >＞</button>
+            </div>
+
+            <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+                <span>日</span><span>月</span><span>火</span><span>水</span>
+                <span>木</span><span>金</span><span>土</span>
+            </div>
+            <div id="calendar-days" class="calendar-grid"></div>
+
+            <p class="calendar-note">● 献立あり　✓ 作った</p>
+        </section>
+
+        <!-- 選んだ日の献立 -->
+        <section class="panel" aria-labelledby="selected-heading">
+            <h2 id="selected-heading"></h2>
+
+            <p id="selected-empty" class="empty-message" hidden>
+                この日の献立はまだありません。
+            </p>
+            <ul id="selected-list" class="item-list"></ul>
+
+            <form id="plan-form" class="plan-form">
+                <h3 id="plan-form-heading">献立を書く</h3>
+
+                <div class="form-group">
+                    <label for="plan-date">日付</label>
+                    <input type="date" id="plan-date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="plan-time">昼・夜</label>
+                    <select id="plan-time">
+                        <option value="lunch">昼</option>
+                        <option value="dinner" selected>夜</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="plan-name">料理名</label>
+                    <input
+                        type="text"
+                        id="plan-name"
+                        placeholder="例：豚汁"
+                        list="plan-names"
+                        autocomplete="off"
+                        required
+                    >
+                    <!-- 前に書いた料理名を候補に出す -->
+                    <datalist id="plan-names"></datalist>
+                </div>
+
+                <div class="form-group">
+                    <label for="plan-ingredients">使う食材</label>
+                    <input
+                        type="text"
+                        id="plan-ingredients"
+                        placeholder="例：豚バラ（200g）、大根、豆腐"
+                        aria-describedby="plan-ingredients-help"
+                        autocomplete="off"
+                    >
+                    <p id="plan-ingredients-help" class="help-text">
+                        「、」で区切ります。量は（ ）に入れてください。
+                    </p>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" id="plan-submit">
+                        献立に追加
+                    </button>
+                    <button
+                        type="button"
+                        id="plan-cancel"
+                        class="secondary-button"
+                        hidden
+                    >
+                        変更をやめる
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 家にある食材からの提案 -->
+        <section class="panel" aria-labelledby="suggestion-heading">
+            <h2 id="suggestion-heading">
+                家にある食材で提案
+                <span id="suggestion-count" class="item-count"></span>
+            </h2>
+
+            <div id="suggestion-filter" class="form-group" hidden>
+                <label for="suggestion-ingredient">使いたい食材</label>
+                <select id="suggestion-ingredient"></select>
+            </div>
+
+            <p id="suggestion-note" class="help-text"></p>
+            <ul id="suggestion-list" class="item-list"></ul>
+
+            <button
+                type="button"
+                id="suggestion-more"
+                class="wide-button secondary-button suggestion-more"
+                hidden
+            >
+                もっと見る
+            </button>
+        </section>
+
+        <!-- 選んだ日以外の献立 -->
+        <section class="panel" aria-labelledby="others-heading">
+            <h2 id="others-heading">
+                ほかの日の、まだ作っていない献立
+                <span id="others-count" class="item-count"></span>
+            </h2>
+
+            <p id="others-empty" class="empty-message" hidden>
+                ありません。
+            </p>
+            <ul id="others-list" class="item-list"></ul>
+        </section>
+
+        <!-- 操作の結果：画面の下に少しのあいだ出す -->
+        <p id="status-message" class="toast" role="status" aria-live="polite"></p>
+
+        <noscript>
+            <p>
+                このアプリを使うには、
+                ブラウザーのJavaScriptを有効にしてください。
+            </p>
+        </noscript>
+    </main>
+</body>
+</html>

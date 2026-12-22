@@ -9,6 +9,7 @@
 | ファイル | 役割 |
 | --- | --- |
 | `index.html` | 検索画面と追加画面（追加画面は `hidden` で切り替え） |
+| `plan.html`・`shopping.html`・`cooked.html` | 献立・買い物メモ・作った記録の画面。入口のJSは同じ名前の `js/plan.js` など |
 | `manifest.webmanifest`・`sw.js`・`icons/` | ホーム画面に入れる設定と、電波がなくても使うための Service Worker |
 | `css/style.css` | 見た目 |
 | `js/main.js` | 画面の操作・検索欄の入力チェック（読み替え）・結果の表示（50件ずつ・全部使う料理への絞り込み） |
@@ -19,6 +20,10 @@
 | `js/recipeEditor.js` | 追加画面：追加・直す・消す・ファイルへの書き出し／読み込み |
 | `js/preferences.js` | お気に入り（`recipeWeb.favorites.v1`）と最近の検索（`recipeWeb.recentSearches.v1`）。どちらも文字列の配列で、壊れていたら空として扱う |
 | `js/recipeStorage.js` | 追加レシピを `localStorage`（キー `recipeWeb.additionalRecipes.v1`）に保存・復元。書き出しファイルの形式（`format: "recipe-search-system/additional-recipes"`, `version: 1`）もここ |
+| `js/shoppingStorage.js` | 献立・買い物・在庫・作った記録を IndexedDB（`recipeWeb.shopping` 版3）に保存。書き出し・読み込みもここ |
+| `js/ingredientCategory.js` | 食材を売り場の分類（野菜・果物、肉 など）に分ける |
+| `js/ingredientMatching.js`・`js/recipeSuggestion.js` | 在庫の食材名とCSVの食材名の対応づけと、料理の提案 |
+| `js/common.js` | 献立・買い物メモ・作った記録で共通の、お知らせ・日付・ボタンの処理 |
 | `data/ingredient_recipes.csv` | 元データ。1行目は必ず `食材名,料理名` |
 | `tools/enrich-ingredients.js` | 料理名に書かれた材料をCSVに足す道具。引数なしで数えるだけ、`--explain` で全件、`--write` で書き込み。CSVを足したら一度流し、`--explain` で誤りを見直す |
 | `data/ingredient_aliases.csv` | 読み替え表。1行目は `別名,食材名`。行き先は登録済みの食材名、別名は食材名そのものと重ならないこと（テストで確かめる） |
@@ -26,7 +31,7 @@
 - 追加したレシピはCSVには書き戻さず、その端末のブラウザーにだけ保存する。`RecipeSearch` はCSVの表（`baseRecipes`）を別に持ち、追加分を消したり直したりしたら `setAdditions()` で作り直す。
 - 料理名・材料名に半角カンマや改行は入れられない（CSVと保存形式を壊さないため）。この判定は `recipeRules.js` の `hasForbiddenChars()` にまとめてある。
 - `fetch` を使うので `file://` では動かない。ローカルサーバー経由で開く。
-- JSファイルを足したら `index.html` の `modulepreload` と `sw.js` の `APP_FILES` にも足す（並べて読み込む・電波がなくても使うため）。CSVやアイコンも `APP_FILES` に入れる。どちらもテストで確かめている。
+- JSファイルを足したら、使うページ（HTML）の `modulepreload` と `sw.js` の `APP_FILES` にも足す（並べて読み込む・電波がなくても使うため）。CSVやアイコンも `APP_FILES` に入れる。どちらもテストで確かめている。
 - `sw.js` はネット優先（取れなければ保存分）。保存するファイルの一覧を変えたら `CACHE_NAME` の数字を上げる。
 
 ## 動かし方・確認
@@ -59,7 +64,7 @@ python -m http.server 8000
 - `git push`、PR の作成、main へのマージ
 - 依存パッケージ・ビルドツール・外部CDNの追加（今は「依存なし」を保っている）
 - `data/ingredient_recipes.csv` の形式変更や大量の書き換え
-- `localStorage` のキー名・保存形式の変更（既存利用者の追加データが読めなくなる。変えるなら移行処理も考える）
+- `localStorage`・IndexedDB の名前や保存形式の変更（既存利用者の追加データが読めなくなる。変えるなら移行処理も考える）
 - ファイルの削除
 
 ## やってはいけないこと

@@ -824,3 +824,326 @@ button.favorite-button:hover:not(:disabled) {
         width: 100%;
     }
 }
+
+/* ===== ページ切り替え ===== */
+.page-nav {
+    display: flex;
+    justify-content: center;
+    border-bottom: 1px solid var(--border-light);
+    background-color: var(--surface);
+}
+
+.page-nav a {
+    padding: 10px 16px;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.page-nav a[aria-current="page"] {
+    border-bottom-color: var(--accent-line);
+    color: var(--text);
+}
+
+.page-nav a:focus-visible {
+    outline-offset: -3px;
+}
+
+/* ===== 献立・買い物メモ・作った記録 ===== */
+.panel {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    background-color: var(--surface);
+}
+
+.panel summary {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.item-count {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: normal;
+}
+
+.wide-button {
+    width: 100%;
+}
+
+.empty-message {
+    margin: 12px 0 0;
+    color: var(--text-muted);
+}
+
+input[type="date"],
+select {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+}
+
+select:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+/* 食材や料理の一覧 */
+.item-list {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-left: 4px solid var(--accent-line);
+    border-radius: 8px;
+    background-color: var(--surface-muted);
+}
+
+.item-text {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.item-text span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.item-actions button,
+.button-link {
+    min-height: 44px;
+    padding: 8px 14px;
+}
+
+/* ボタンの見た目のリンク */
+.button-link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+    background-color: var(--primary);
+    color: var(--primary-text);
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.button-link:hover {
+    background-color: var(--primary-hover);
+}
+
+/* 献立のカレンダー */
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.calendar-header h2 {
+    margin: 0;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    text-align: center;
+}
+
+.calendar-weekdays {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.calendar-day {
+    min-height: 52px;
+    padding: 4px 0;
+    border: 1px solid transparent;
+    background-color: var(--surface-muted);
+    color: var(--text);
+    line-height: 1.4;
+}
+
+.calendar-day span {
+    display: block;
+    min-height: 1.4em;
+    color: var(--accent-line);
+    font-size: 0.75rem;
+}
+
+button.calendar-day:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+}
+
+.calendar-day[aria-current="date"] {
+    border-color: var(--accent-line);
+}
+
+.calendar-day[aria-pressed="true"],
+button.calendar-day[aria-pressed="true"]:hover:not(:disabled) {
+    background-color: var(--primary);
+    color: var(--primary-text);
+}
+
+.calendar-day[aria-pressed="true"] span {
+    color: var(--primary-text);
+}
+
+.calendar-note {
+    margin: 12px 0 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* 献立の入力欄と食材 */
+.plan-form {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-light);
+    scroll-margin-top: 12px;
+}
+
+.ingredient-checks {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ingredient-checks label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.ingredient-checks input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--primary);
+}
+
+.suggestion-more {
+    margin-top: 12px;
+}
+
+/* 分類ごとの買い物メモ */
+.category-heading {
+    margin: 20px 0 0;
+}
+
+.stock-badge {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: var(--chip-used-bg);
+    color: var(--chip-used-text);
+    font-size: 0.75rem;
+    font-style: normal;
+}
+
+.category-change {
+    flex-basis: 100%;
+}
+
+.category-change summary {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: normal;
+}
+
+.category-change select {
+    margin-top: 8px;
+}
+
+/* 作った記録 */
+.stock-choices {
+    margin: 0 0 20px;
+    padding: 0;
+    border: none;
+}
+
+.stock-choices legend {
+    padding: 0;
+    font-weight: bold;
+}
+
+.stock-choices label {
+    flex: 1 1 140px;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.stock-choices select {
+    flex: 0 1 190px;
+    width: auto;
+}
+
+.meal-history {
+    flex-basis: 100%;
+}
+
+.meal-history summary {
+    font-size: 0.85rem;
+}
+
+.meal-history ul {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.meal-history li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border-light);
+}
+
+@media (max-width: 480px) {
+    .page-nav a {
+        padding: 10px 8px;
+        font-size: 0.9rem;
+    }
+
+    .panel {
+        padding: 16px 14px;
+    }
+}
