@@ -1147,3 +1147,23 @@ button.calendar-day[aria-pressed="true"]:hover:not(:disabled) {
         padding: 16px 14px;
     }
 }
+
+/* 日付だけを変える入力欄 */
+.date-editor {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.date-editor input,
+.date-editor select {
+    flex: 1 1 120px;
+    width: auto;
+    min-width: 0;
+}
+
+/* ボタンが多いときは折り返す */
+.item-actions {
+    flex-wrap: wrap;
+}

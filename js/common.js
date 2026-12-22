@@ -1,5 +1,7 @@
 // 献立・買い物メモ・作った記録のページで共通して使う処理
 
+import { MEAL_TIMES } from "./shoppingStorage.js";
+
 const statusMessage = document.getElementById("status-message");
 const errorMessage = document.getElementById("error-message");
 
@@ -67,4 +69,65 @@ export function createButton(label, accessibleLabel, className, onClick) {
     button.className = className;
     button.addEventListener("click", onClick);
     return button;
+}
+
+// 「日付を変える」ボタンと、押すと開く入力欄を作る
+// labelは読み上げ用の名前。保存するとonSave({ date, time })を呼ぶ
+export function createDateEditor(label, { date, time }, onSave) {
+    const form = document.createElement("form");
+    form.className = "date-editor";
+    form.hidden = true;
+
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    dateInput.required = true;
+    dateInput.setAttribute("aria-label", `${label}：新しい日付`);
+
+    const timeSelect = document.createElement("select");
+    timeSelect.setAttribute("aria-label", `${label}：昼・夜`);
+    timeSelect.append(...Object.entries(MEAL_TIMES).map(
+        ([value, text]) => new Option(text, value)
+    ));
+
+    const button = createButton(
+        "日付を変える",
+        `${label}：日付を変える`,
+        "secondary-button",
+        () => setOpen(form.hidden)
+    );
+
+    // 開くたびに、今の日付から始める
+    function setOpen(isOpen) {
+        form.hidden = !isOpen;
+        button.setAttribute("aria-expanded", String(isOpen));
+        dateInput.value = date;
+        timeSelect.value = time;
+        (isOpen ? dateInput : button).focus();
+    }
+
+    button.setAttribute("aria-expanded", "false");
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "submit";
+    saveButton.textContent = "この日付にする";
+
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+    actions.append(
+        saveButton,
+        createButton(
+            "やめる",
+            `${label}：日付を変えるのをやめる`,
+            "secondary-button",
+            () => setOpen(false)
+        )
+    );
+
+    form.append(dateInput, timeSelect, actions);
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        onSave({ date: dateInput.value, time: timeSelect.value });
+    });
+
+    return { button, form };
 }

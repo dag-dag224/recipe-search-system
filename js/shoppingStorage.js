@@ -406,6 +406,61 @@ export function deletePlan(id) {
     );
 }
 
+// 献立の日付と昼・夜だけを変える
+// 作った献立なら、その記録の日付もそろえる
+export function changePlanDate(id, { date, time }) {
+    return changeDates(date, time, async ({ meals, plans }) => {
+        const plan = await waitFor(plans.get(id));
+        const linkedMeals = (await waitFor(meals.getAll()))
+            .filter(meal => meal.planId === id);
+
+        return { plan, meals: linkedMeals };
+    });
+}
+
+// 作った記録の日付と昼・夜だけを変える
+// 元の献立があれば、その日付もそろえる
+export function changeMealDate(id, { date, time }) {
+    return changeDates(date, time, async ({ meals, plans }) => {
+        const meal = await waitFor(meals.get(id));
+        const plan = meal?.planId
+            ? await waitFor(plans.get(meal.planId))
+            : undefined;
+
+        return { plan, meals: meal ? [meal] : [] };
+    });
+}
+
+// findTargetsで見つけた献立と記録を、同じ日付にする
+async function changeDates(date, time, findTargets) {
+    if (!isDateOnly(date) || !Object.hasOwn(MEAL_TIMES, time)) {
+        throw new Error("日付と、昼か夜かを入力してください。");
+    }
+
+    const count = await runTransaction("readwrite", async stores => {
+        const updatedAt = new Date().toISOString();
+        const targets = await findTargets(stores);
+
+        if (targets.plan) {
+            await waitFor(stores.plans.put(
+                { ...targets.plan, date, time, updatedAt }
+            ));
+        }
+
+        for (const meal of targets.meals) {
+            await waitFor(stores.meals.put(
+                { ...meal, cookedOn: date, time, updatedAt }
+            ));
+        }
+
+        return targets.meals.length + (targets.plan ? 1 : 0);
+    });
+
+    if (count === 0) {
+        throw new Error("すでに削除されています。ページを再読み込みしてください。");
+    }
+}
+
 // 献立の食材を、買い物メモに出すかどうか切り替える
 export function setIngredientNeeded(planId, name, isNeeded) {
     return runTransaction("readwrite", ({ plans }) =>
@@ -580,6 +635,8 @@ function isValidMeal(meal) {
         && Object.hasOwn(MEAL_TIMES, meal.time)
         && isTextList(meal.ingredients)
         && isDateTime(meal.createdAt)
+        // 日付を直した記録にだけある
+        && (meal.updatedAt === undefined || isDateTime(meal.updatedAt))
         && (
             meal.planId === undefined
             || meal.planId === null
@@ -665,7 +722,7 @@ export async function importData(text) {
                     stores[name].get(value[STORES[name].keyPath])
                 );
 
-                // 作った記録は後から変わらないので、作成日時で比べる
+                // 日付を直していない作った記録は、作成日時で比べる
                 const currentTime = current?.updatedAt ?? current?.createdAt;
                 const newTime = value.updatedAt ?? value.createdAt;
 

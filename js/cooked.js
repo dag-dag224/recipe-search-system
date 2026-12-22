@@ -3,13 +3,19 @@ import {
     PLAN_STATUS,
     STATUS,
     addMeal,
+    changeMealDate,
     deleteMeal,
     loadItems,
     loadMeals,
     loadPlan
 } from "./shoppingStorage.js";
 import { toIngredientKey } from "./ingredientCategory.js";
-import { perform, requestPersistence, toDateText } from "./common.js";
+import {
+    createDateEditor,
+    perform,
+    requestPersistence,
+    toDateText
+} from "./common.js";
 
 // HTMLの部品を取得する
 const mealForm = document.getElementById("meal-form");
@@ -150,9 +156,34 @@ function createHistoryElement(meal) {
         });
     });
 
-    actions.appendChild(button);
-    element.append(text, actions);
+    const dateEditor = createDateEditor(
+        `${meal.name} ${dateText}`,
+        { date: meal.cookedOn, time: meal.time },
+        value => perform(async () => {
+            await changeMealDate(meal.id, value);
+            await renderMeals();
+            showHistory(meal.id);
+
+            return `「${meal.name}」の作った日を`
+                + `${formatDate(value.date)} ${MEAL_TIMES[value.time]}に変えました。`;
+        })
+    );
+    dateEditor.button.dataset.mealId = meal.id;
+
+    actions.append(dateEditor.button, button);
+    element.append(text, actions, dateEditor.form);
     return element;
+}
+
+// 直した記録を開いて見せる（一覧を作り直すと、並び順が変わり閉じるため）
+function showHistory(mealId) {
+    const button = mealsList.querySelector(
+        `[data-meal-id="${CSS.escape(mealId)}"]`
+    );
+
+    button.closest("details").open = true;
+    button.focus({ preventScroll: true });
+    button.closest("li").scrollIntoView({ block: "center" });
 }
 
 // 同じ料理名の記録をまとめて表示する
@@ -197,7 +228,7 @@ async function renderMeals() {
         details.className = "meal-history";
 
         const summary = document.createElement("summary");
-        summary.textContent = "作った日を見る";
+        summary.textContent = "作った日を見る・直す";
 
         const list = document.createElement("ul");
         list.append(...history.map(createHistoryElement));
