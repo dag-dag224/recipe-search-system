@@ -1167,3 +1167,31 @@ button.calendar-day[aria-pressed="true"]:hover:not(:disabled) {
 .item-actions {
     flex-wrap: wrap;
 }
+
+/* ===== フォルダへの自動保存 ===== */
+#folder-settings {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-light);
+}
+
+#folder-settings h3 {
+    margin: 0 0 8px;
+}
+
+#folder-status {
+    overflow-wrap: anywhere;
+}
+
+#folder-notice:not(:empty) {
+    margin: 0 0 16px;
+    padding: 12px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    background-color: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+#folder-notice p {
+    margin: 0 0 8px;
+}
