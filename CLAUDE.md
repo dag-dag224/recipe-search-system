@@ -24,6 +24,8 @@
 | `js/ingredientCategory.js` | 食材を売り場の分類（野菜・果物、肉 など）に分ける |
 | `js/ingredientMatching.js`・`js/recipeSuggestion.js` | 在庫の食材名とCSVの食材名の対応づけと、料理の提案 |
 | `js/common.js` | 献立・買い物メモ・作った記録で共通の、お知らせ・日付・ボタンの処理 |
+| `js/dataMerge.js` | 今の記録と読み込んだ記録の合わせ方（計算だけ）。記録を消すときは `deletions` に印を残し、自動の読み書きで戻らないようにする |
+| `js/folderSync.js`・`js/folderPanel.js` | PC版のChrome・Edgeで、選んだフォルダの `recipe-data.json` と自動で読み書きする。フォルダは別のDB `recipeWeb.folder` に覚える |
 | `data/ingredient_recipes.csv` | 元データ。1行目は必ず `食材名,料理名` |
 | `tools/enrich-ingredients.js` | 料理名に書かれた材料をCSVに足す道具。引数なしで数えるだけ、`--explain` で全件、`--write` で書き込み。CSVを足したら一度流し、`--explain` で誤りを見直す |
 | `data/ingredient_aliases.csv` | 読み替え表。1行目は `別名,食材名`。行き先は登録済みの食材名、別名は食材名そのものと重ならないこと（テストで確かめる） |

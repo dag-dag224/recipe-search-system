@@ -1,10 +1,11 @@
 // 献立・買い物メモ・在庫・作った記録を、ブラウザー内のDB（IndexedDB）に保存する
 // 保存先を変えるときは、このファイルだけを書き換える
 
+import { getRecordTime, planMerge, toDeletionId } from "./dataMerge.js";
 import { CATEGORIES, toIngredientKey } from "./ingredientCategory.js";
 
 const DB_NAME = "recipeWeb.shopping";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 // 保存場所の名前と、1件ずつを区別する項目
 // sinceは、その保存場所を追加したDBのバージョン
@@ -12,13 +13,16 @@ const STORES = {
     items: { keyPath: "id", since: 1 },
     meals: { keyPath: "id", since: 2 },
     plans: { keyPath: "id", since: 3 },
-    categories: { keyPath: "key", since: 3 }
+    categories: { keyPath: "key", since: 3 },
+    // 消した記録の印（フォルダのファイルから戻ってこないようにする）
+    deletions: { keyPath: "id", since: 4 }
 };
 
 // 書き出しファイルの形式
 const EXPORT_FORMAT = "recipeWeb.shopping";
 // 1：食材だけ　2：作った記録を追加　3：献立と分類を追加
-const EXPORT_VERSION = 3;
+// 4：消した記録の印を追加
+const EXPORT_VERSION = 4;
 
 // 食材の状態
 export const STATUS = {
@@ -40,6 +44,13 @@ export const MEAL_TIMES = {
 };
 
 let databasePromise = null;
+
+let dataListener = () => {};
+
+// 記録が変わるたびに呼ぶ処理を決める
+export function onDataChanged(listener) {
+    dataListener = listener;
+}
 
 // DBを開く（初回は保存場所も作る）
 function openDatabase() {
@@ -97,7 +108,7 @@ function waitFor(request) {
 // 1つのまとまりとしてDBを操作する
 // 途中で失敗した場合は、すべての変更が取り消される
 // actionの中では、DBへの依頼以外を待たないこと
-async function runTransaction(mode, action) {
+async function runTransaction(mode, action, isNotified = true) {
     const database = await openDatabase();
     const names = Object.keys(STORES);
 
@@ -108,7 +119,13 @@ async function runTransaction(mode, action) {
         );
         let result;
 
-        transaction.oncomplete = () => resolve(result);
+        transaction.oncomplete = () => {
+            resolve(result);
+
+            if (mode === "readwrite" && isNotified) {
+                dataListener();
+            }
+        };
         transaction.onabort = () => reject(new Error(
             "データを保存または読み込みできませんでした。"
             + "ブラウザーの空き容量や保存設定を確認してください。",
@@ -128,6 +145,37 @@ async function runTransaction(mode, action) {
             }
         );
     });
+}
+
+// すべての保存場所の中身を読む
+async function readAll(stores) {
+    const result = {};
+
+    for (const name of Object.keys(STORES)) {
+        result[name] = await waitFor(stores[name].getAll());
+    }
+
+    return result;
+}
+
+// 記録を消し、消した印を残す
+async function deleteRecord(stores, name, id) {
+    const record = await waitFor(stores[name].get(id));
+
+    if (!record) {
+        return;
+    }
+
+    // 時計がずれていても、消した記録より古い印にならないようにする
+    const deletedAt = new Date(
+        Math.max(Date.now(), getRecordTime(record))
+    ).toISOString();
+
+    await waitFor(stores[name].delete(id));
+    await waitFor(stores.deletions.put({
+        id: toDeletionId(name, id),
+        deletedAt
+    }));
 }
 
 function createId() {
@@ -246,12 +294,14 @@ export function markBought({ name, quantity, itemIds, planIds }) {
 
 // メモの1行を消す（献立そのものは残す）
 export function removeFromMemo({ name, itemIds, planIds }) {
-    return runTransaction("readwrite", async ({ items, plans }) => {
+    return runTransaction("readwrite", async stores => {
+        const { items, plans } = stores;
+
         for (const id of itemIds) {
             const item = await waitFor(items.get(id));
 
             if (item?.status === STATUS.TO_BUY) {
-                await waitFor(items.delete(id));
+                await deleteRecord(stores, "items", id);
             }
         }
 
@@ -264,7 +314,8 @@ export function removeFromMemo({ name, itemIds, planIds }) {
 // 在庫の食材を買い物メモに戻す
 // todayより前の献立はメモに出ないので、戻し先にしない
 export function returnToMemo(id, today) {
-    return runTransaction("readwrite", async ({ items, plans }) => {
+    return runTransaction("readwrite", async stores => {
+        const { items, plans } = stores;
         const item = await waitFor(items.get(id));
 
         if (item?.status !== STATUS.IN_STOCK) {
@@ -278,7 +329,7 @@ export function returnToMemo(id, today) {
 
         // 献立の食材としてメモに出るなら、在庫のデータは要らない
         if (item.fromPlan && changedPlans.some(plan => plan.date >= today)) {
-            await waitFor(items.delete(id));
+            await deleteRecord(stores, "items", id);
             return;
         }
 
@@ -401,8 +452,8 @@ export async function savePlan(id, { date, time, name, ingredients }) {
 }
 
 export function deletePlan(id) {
-    return runTransaction("readwrite", ({ plans }) =>
-        waitFor(plans.delete(id))
+    return runTransaction("readwrite", stores =>
+        deleteRecord(stores, "plans", id)
     );
 }
 
@@ -542,14 +593,15 @@ export async function addMeal(
 
 // 作った記録を1件削除し、元の献立があれば「まだ」に戻す
 export function deleteMeal(id) {
-    return runTransaction("readwrite", async ({ meals, plans }) => {
+    return runTransaction("readwrite", async stores => {
+        const { meals, plans } = stores;
         const meal = await waitFor(meals.get(id));
 
         if (!meal) {
             return;
         }
 
-        await waitFor(meals.delete(id));
+        await deleteRecord(stores, "meals", id);
 
         const plan = meal.planId
             ? await waitFor(plans.get(meal.planId))
@@ -569,15 +621,7 @@ export function deleteMeal(id) {
 
 // 書き出し用の文字列を作る
 export async function exportData() {
-    const data = await runTransaction("readonly", async stores => {
-        const result = {};
-
-        for (const name of Object.keys(STORES)) {
-            result[name] = await waitFor(stores[name].getAll());
-        }
-
-        return result;
-    });
+    const data = await runTransaction("readonly", readAll);
 
     return JSON.stringify({
         format: EXPORT_FORMAT,
@@ -674,16 +718,24 @@ function isValidCategory(value) {
     );
 }
 
+function isValidDeletion(value) {
+    return (
+        isObject(value)
+        && isFilledText(value.id)
+        && isDateTime(value.deletedAt)
+    );
+}
+
 const VALIDATORS = {
     items: isValidItem,
     meals: isValidMeal,
     plans: isValidPlan,
-    categories: isValidCategory
+    categories: isValidCategory,
+    deletions: isValidDeletion
 };
 
-// 書き出したファイルを読み込み、今のデータに合わせる
-// 同じ記録が両方にあれば、新しいほうを残す
-export async function importData(text) {
+// 書き出したファイルの中身を確かめ、種類ごとの記録に分ける
+function parseExport(text) {
     let data;
 
     try {
@@ -713,31 +765,44 @@ export async function importData(text) {
         throw new Error("買い物メモから書き出したファイルを選んでください。");
     }
 
+    return Object.fromEntries(records);
+}
+
+// 変わった記録の数を返す
+async function applyMerge(text, restoreAt, isNotified) {
+    const incoming = parseExport(text);
+    const { deletions, ...recordStores } = STORES;
+    const keyPaths = Object.fromEntries(
+        Object.entries(recordStores).map(([name, store]) => [
+            name, store.keyPath
+        ])
+    );
+
     return runTransaction("readwrite", async stores => {
-        let count = 0;
+        const { puts, deletes, count } = planMerge(
+            keyPaths, await readAll(stores), incoming, restoreAt
+        );
 
-        for (const [name, values] of records) {
-            for (const value of values) {
-                const current = await waitFor(
-                    stores[name].get(value[STORES[name].keyPath])
-                );
+        for (const { storeName, value } of puts) {
+            await waitFor(stores[storeName].put(value));
+        }
 
-                // 日付を直していない作った記録は、作成日時で比べる
-                const currentTime = current?.updatedAt ?? current?.createdAt;
-                const newTime = value.updatedAt ?? value.createdAt;
-
-                if (
-                    current
-                    && Date.parse(currentTime) >= Date.parse(newTime)
-                ) {
-                    continue;
-                }
-
-                await waitFor(stores[name].put(value));
-                count++;
-            }
+        for (const { storeName, key } of deletes) {
+            await waitFor(stores[storeName].delete(key));
         }
 
         return count;
-    });
+    }, isNotified);
+}
+
+// 利用者が選んだ控えを読み込む
+// 今ある記録は消さず、消した記録は控えから戻す
+export function importData(text) {
+    return applyMerge(text, new Date().toISOString(), true);
+}
+
+// フォルダのファイルを読み込む。消した記録は消えたままにする
+// 自動の読み書きが自分をまた呼ばないよう、変更は知らせない
+export function mergeData(text) {
+    return applyMerge(text, null, false);
 }

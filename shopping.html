@@ -17,6 +17,9 @@
     <link rel="modulepreload" href="./js/shoppingStorage.js">
     <link rel="modulepreload" href="./js/ingredientCategory.js">
     <link rel="modulepreload" href="./js/common.js">
+    <link rel="modulepreload" href="./js/dataMerge.js">
+    <link rel="modulepreload" href="./js/folderPanel.js">
+    <link rel="modulepreload" href="./js/folderSync.js">
 
     <script type="module" src="./js/shopping.js"></script>
 </head>
@@ -155,6 +158,32 @@
                 aria-label="読み込むファイル"
                 hidden
             >
+
+            <!-- フォルダへの自動保存：使えるブラウザーでだけ出す -->
+            <div id="folder-settings" hidden>
+                <h3>フォルダに自動で保存（PC用）</h3>
+                <p id="folder-status" aria-live="polite"></p>
+                <p class="help-text">
+                    最初に1回だけ、「ドキュメント」の中などに
+                    「RecipeWeb」という名前のフォルダを作って選んでください。
+                    次からは、開いたときに読み込み、記録を変えるたびに保存します。
+                    許可を聞かれたら「アクセスのたびに許可」を選ぶと、
+                    次から聞かれにくくなります。
+                </p>
+                <div class="button-group">
+                    <button type="button" id="folder-choose">
+                        保存フォルダを選ぶ
+                    </button>
+                    <button
+                        type="button"
+                        id="folder-stop"
+                        class="secondary-button"
+                        hidden
+                    >
+                        自動保存をやめる
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- 操作の結果：画面の下に少しのあいだ出す -->

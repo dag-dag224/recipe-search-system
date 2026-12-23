@@ -9,6 +9,7 @@ import {
     loadMeals,
     loadPlan
 } from "./shoppingStorage.js";
+import { startFolderSync } from "./folderPanel.js";
 import { toIngredientKey } from "./ingredientCategory.js";
 import {
     createDateEditor,
@@ -51,6 +52,13 @@ async function renderStock() {
         .filter(item => item.status === STATUS.IN_STOCK)
         .sort((a, b) => Date.parse(a.boughtAt) - Date.parse(b.boughtAt));
 
+    // 選んでいる途中で一覧を作り直しても、選んだ内容を残す
+    const selected = new Map(
+        Array.from(stockList.querySelectorAll("select"), select => [
+            select.dataset.itemId, select.value
+        ])
+    );
+
     stockEmpty.hidden = items.length > 0;
     stockList.replaceChildren(...items.map(item => {
         const element = document.createElement("li");
@@ -70,6 +78,7 @@ async function renderStock() {
             new Option("使った（残りあり）", "partly"),
             new Option("使い切った", "all")
         );
+        select.value = selected.get(item.id) ?? "";
 
         element.append(label, select);
         return element;
@@ -274,6 +283,7 @@ mealForm.addEventListener("submit", event => {
         history.replaceState(null, "", location.pathname);
 
         mealForm.reset();
+        stockList.replaceChildren();
         resetDateAndTime();
         await renderStock();
         await renderMeals();
@@ -291,4 +301,7 @@ perform(async () => {
     await renderMeals();
     await fillFromPlan();
     return "";
-});
+}).then(() => startFolderSync(async () => {
+    await renderStock();
+    await renderMeals();
+}));

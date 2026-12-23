@@ -20,6 +20,7 @@ import {
     toDate,
     toDateText
 } from "./common.js";
+import { startFolderSync } from "./folderPanel.js";
 import { toIngredientKey } from "./ingredientCategory.js";
 import { loadAliases, loadRecipes } from "./recipeData.js";
 import { RecipeSearch } from "./recipeSearch.js";
@@ -582,4 +583,4 @@ resetForm();
 perform(async () => {
     await refresh();
     return "";
-});
+}).then(() => startFolderSync(refresh));

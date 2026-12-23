@@ -3,7 +3,7 @@
 // こうすると、ネットにつながっていれば更新がすぐ反映され、古い画面が残り続けることがない
 
 // 保存場所の名前。保存するファイルの一覧を変えたら、数字を上げる
-const CACHE_NAME = "recipe-search-v2";
+const CACHE_NAME = "recipe-search-v3";
 
 // 最初に保存しておくファイル（画面・部品・データ・アイコン）
 // JSファイルやCSVを足したら、ここにも足す（テストで確かめている）
@@ -28,6 +28,9 @@ const APP_FILES = [
     "./js/recipeSuggestion.js",
     "./js/shoppingStorage.js",
     "./js/common.js",
+    "./js/dataMerge.js",
+    "./js/folderSync.js",
+    "./js/folderPanel.js",
     "./js/plan.js",
     "./js/shopping.js",
     "./js/cooked.js",
