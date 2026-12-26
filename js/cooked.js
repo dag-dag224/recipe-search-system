@@ -10,6 +10,7 @@ import {
     loadPlan
 } from "./shoppingStorage.js";
 import { startFolderSync } from "./folderPanel.js";
+import { registerServiceWorker } from "./serviceWorker.js";
 import { toIngredientKey } from "./ingredientCategory.js";
 import {
     createDateEditor,
@@ -305,3 +306,5 @@ perform(async () => {
     await renderStock();
     await renderMeals();
 }));
+
+registerServiceWorker();

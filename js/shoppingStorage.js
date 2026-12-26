@@ -550,6 +550,17 @@ export function loadMeals() {
     return runTransaction("readonly", ({ meals }) => waitFor(meals.getAll()));
 }
 
+// 献立を「作った」にする。日付と昼・夜は、実際に作ったときに合わせる
+export function toCookedPlan(plan, { cookedOn, time }, updatedAt) {
+    return {
+        ...plan,
+        date: cookedOn,
+        time,
+        status: PLAN_STATUS.COOKED,
+        updatedAt
+    };
+}
+
 // 作った料理を記録し、使い切った食材を在庫から外す
 // 献立から来た場合は、その献立を「作った」にする
 export async function addMeal(
@@ -576,9 +587,7 @@ export async function addMeal(
             : await waitFor(plans.get(planId));
 
         if (plan) {
-            plan.status = PLAN_STATUS.COOKED;
-            plan.updatedAt = now;
-            await waitFor(plans.put(plan));
+            await waitFor(plans.put(toCookedPlan(plan, meal, now)));
         }
 
         await waitFor(meals.add(meal));

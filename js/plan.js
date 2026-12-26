@@ -21,6 +21,7 @@ import {
     toDateText
 } from "./common.js";
 import { startFolderSync } from "./folderPanel.js";
+import { registerServiceWorker } from "./serviceWorker.js";
 import { toIngredientKey } from "./ingredientCategory.js";
 import { loadAliases, loadRecipes } from "./recipeData.js";
 import { RecipeSearch } from "./recipeSearch.js";
@@ -101,6 +102,13 @@ function resetForm() {
     planFormHeading.textContent = "献立を書く";
     planSubmit.textContent = "献立に追加";
     planCancel.hidden = true;
+}
+
+// 書きかけの内容があるか（変更中も含む）
+function hasDraft() {
+    return editingPlanId !== null
+        || planNameInput.value.trim() !== ""
+        || planIngredientsInput.value.trim() !== "";
 }
 
 function selectDate(dateText) {
@@ -350,7 +358,15 @@ function renderCalendar() {
             "calendar-day",
             () => perform(async () => {
                 selectDate(dateText);
-                resetForm();
+
+                // 書きかけの内容は消さず、新しく書く献立の日付だけを合わせる
+                // 変更中の献立は、見るだけのつもりで日付が変わらないようにする
+                if (!hasDraft()) {
+                    resetForm();
+                } else if (editingPlanId === null) {
+                    planDateInput.value = dateText;
+                }
+
                 await refresh();
                 return "";
             })
@@ -430,7 +446,15 @@ function createPlanElement(plan) {
 
             // 移した先の日を開き、変わったことが見えるようにする
             selectDate(value.date);
-            resetForm();
+
+            if (editingPlanId === plan.id) {
+                // 変更中の献立なら、保存したときに前の日付へ戻らないようにする
+                planDateInput.value = value.date;
+                planTimeSelect.value = value.time;
+            } else if (!hasDraft()) {
+                resetForm();
+            }
+
             await refresh();
             selectedHeading.scrollIntoView({ block: "start" });
 
@@ -584,3 +608,5 @@ perform(async () => {
     await refresh();
     return "";
 }).then(() => startFolderSync(refresh));
+
+registerServiceWorker();
