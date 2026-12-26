@@ -22,6 +22,7 @@ import {
     toIngredientKey
 } from "./ingredientCategory.js";
 import { startFolderSync } from "./folderPanel.js";
+import { registerServiceWorker } from "./serviceWorker.js";
 import {
     createButton,
     formatShortDate,
@@ -417,3 +418,5 @@ importFile.addEventListener("change", () => {
 
 // 起動時の表示
 performAndRender(async () => "").then(() => startFolderSync(render));
+
+registerServiceWorker();

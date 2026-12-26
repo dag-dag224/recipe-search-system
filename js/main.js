@@ -4,6 +4,7 @@ import { isKatakanaName } from "./recipeRules.js";
 import { clearAdditions, loadAdditions } from "./recipeStorage.js";
 import { setupIngredientSuggestions } from "./ingredientSuggestions.js";
 import { setupRecipeEditor } from "./recipeEditor.js";
+import { registerServiceWorker } from "./serviceWorker.js";
 import {
     addRecentSearch,
     clearRecentSearches,
@@ -695,12 +696,4 @@ async function initialize() {
 
 initialize();
 
-// 電波がなくても使えるよう、Service Worker を登録する
-// 使えないブラウザーや file:// で開いたときは何もしない（今までどおり動く）
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {
-            // 登録できなくても、ネットにつながっていれば使える
-        });
-    });
-}
+registerServiceWorker();
